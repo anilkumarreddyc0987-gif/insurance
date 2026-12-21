@@ -1,0 +1,105 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
+<head th:replace="~{fragments/layout :: head('Customer details')}"></head>
+<body>
+<aside th:replace="~{fragments/layout :: sidebar(${activePage})}"></aside>
+
+<div class="app-main">
+    <header th:replace="~{fragments/layout :: topbar}"></header>
+
+    <main class="app-content" id="main">
+        <div th:replace="~{fragments/layout :: alerts}"></div>
+
+        <div class="page-head">
+            <div class="profile-head">
+                <span class="avatar avatar-lg" aria-hidden="true" th:text="${#strings.substring(customer.fullName, 0, 1)}">A</span>
+                <div>
+                    <h1 th:text="${customer.fullName}">Customer</h1>
+                    <div class="meta-chips">
+                        <span class="meta-chip"><i class="bi bi-hash"></i><span th:text="${customer.customerNumber}">CUST</span></span>
+                        <span class="meta-chip"><i class="bi bi-file-earmark-medical"></i><span th:text="${customer.claimCount} + ' claims'">0</span></span>
+                        <span class="meta-chip"><i class="bi bi-chat-left-text"></i><span th:text="${customer.interactionCount} + ' interactions'">0</span></span>
+                    </div>
+                </div>
+            </div>
+            <div class="action-bar" role="group" aria-label="Customer actions">
+                <a class="btn btn-primary" th:href="@{/claims/new(customerId=${customer.id})}"><i class="bi bi-file-earmark-plus"></i> New claim</a>
+                <a class="btn btn-outline-primary" th:href="@{/eligibility(customerId=${customer.id})}"><i class="bi bi-patch-check"></i> Check eligibility</a>
+                <a class="btn btn-outline-primary" th:href="@{/interactions/new(customerId=${customer.id})}"><i class="bi bi-plus-lg"></i> New interaction</a>
+                <div class="dropdown">
+                    <button class="btn btn-outline-secondary" type="button" data-bs-toggle="dropdown" aria-expanded="false" aria-label="More actions">
+                        <i class="bi bi-three-dots"></i></button>
+                    <ul class="dropdown-menu dropdown-menu-end">
+                        <li><a class="dropdown-item" th:href="@{/workspace/customers/{id}/edit(id=${customer.id})}"><i class="bi bi-pencil me-2"></i>Edit details</a></li>
+                        <li><a class="dropdown-item" th:href="@{/claims(customerNumber=${customer.customerNumber})}"><i class="bi bi-file-earmark-medical me-2"></i>View claims</a></li>
+                        <li><a class="dropdown-item" th:href="@{/interactions(customerNumber=${customer.customerNumber})}"><i class="bi bi-chat-left-text me-2"></i>Interaction history</a></li>
+                        <li><a class="dropdown-item" th:href="@{/providers}"><i class="bi bi-geo-alt me-2"></i>Find a provider</a></li>
+                    </ul>
+                </div>
+            </div>
+        </div>
+
+        <div class="row g-3">
+            <div class="col-lg-4">
+                <div class="panel"><h2><i class="bi bi-person-vcard text-primary"></i> Contact</h2>
+                    <dl class="kv">
+                        <dt>Mobile</dt><dd th:text="${customer.mobile}">07</dd>
+                        <dt>Email</dt><dd class="text-break" th:text="${customer.email}">e</dd>
+                        <dt>Address</dt><dd th:text="${customer.address}">addr</dd>
+                    </dl></div>
+            </div>
+            <div class="col-lg-8">
+                <div class="panel"><h2><i class="bi bi-shield-check text-primary"></i> Policies
+                        <span class="count" th:text="${#lists.size(customer.policies)}">0</span>
+                        <a class="btn btn-sm btn-outline-primary ms-2" sec:authorize="hasRole('ADMIN')" th:href="@{/workspace/customers/{id}/policies/new(id=${customer.id})}"><i class="bi bi-plus-lg"></i> Add insurance</a></h2>
+                    <div class="table-responsive"><table class="table table-sm align-middle mb-0">
+                        <thead><tr><th>Policy</th><th>Insurance</th><th>Status</th><th>Period</th><th>Payment</th><th>Coverage</th><th>Exclusions</th><th class="text-end">Deductible</th><th>Vehicles</th></tr></thead>
+                        <tbody>
+                        <tr th:each="p : ${customer.policies}">
+                            <td class="fw-semibold" th:text="${p.policyNumber}">POL</td>
+                            <td><i class="bi me-1" th:classappend="${p.category.icon}"></i><span th:text="${p.productName != null ? p.productName : p.category.label + ' insurance'}">Motor</span></td>
+                            <td><span class="badge badge-status" th:classappend="'s-' + ${p.status}" th:text="${#strings.replace(p.status,'_',' ')}">STATUS</span></td>
+                            <td class="text-nowrap" th:text="${#temporals.format(p.startDate,'dd MMM yyyy')} + ' to ' + ${#temporals.format(p.expiryDate,'dd MMM yyyy')}">dates</td>
+                            <td><span class="badge badge-status" th:classappend="'s-' + ${p.paymentStatus}" th:text="${#strings.replace(p.paymentStatus,'_',' ')}">STATUS</span></td>
+                            <td th:text="${#strings.replace(#strings.listJoin(p.coverage, ', '),'_',' ')}">cover</td>
+                            <td th:text="${#lists.isEmpty(p.exclusions) ? '-' : #strings.replace(#strings.listJoin(p.exclusions, ', '),'_',' ')}">-</td>
+                            <td class="text-end money" th:text="${#numbers.formatDecimal(p.deductible,1,'COMMA',2,'POINT')}">0</td>
+                            <td><span th:each="v, st : ${p.vehicles}" th:text="${v.registrationNumber} + (${st.last} ? '' : ', ')">AB</span></td>
+                        </tr>
+                        <tr th:if="${#lists.isEmpty(customer.policies)}"><td colspan="9" class="text-muted">No insurance yet. An administrator can add one here.</td></tr></tbody></table></div></div>
+            </div>
+        </div>
+
+        <div class="panel mt-3"><h2><i class="bi bi-car-front text-primary"></i> Vehicles
+                <span class="count" th:text="${#lists.size(customer.vehicles)}">0</span>
+                <button class="btn btn-sm btn-outline-primary ms-2" sec:authorize="hasRole('ADMIN')" type="button" data-bs-toggle="collapse" data-bs-target="#addVehicle"
+                        aria-expanded="false" aria-controls="addVehicle"><i class="bi bi-plus-lg"></i> Add vehicle</button></h2>
+            <div class="collapse mb-3" id="addVehicle" sec:authorize="hasRole('ADMIN')" th:classappend="${param.vehicleError} ? 'show'">
+                <form method="post" th:action="@{/workspace/customers/{id}/vehicles(id=${customer.id})}" th:object="${vehicleForm}"
+                      class="row g-2 p-3 rounded" style="background:#f8fafd" novalidate>
+                    <div class="col-md-3"><label class="form-label" for="registrationNumber">Registration</label>
+                        <input class="form-control text-uppercase" th:field="*{registrationNumber}" maxlength="15" required></div>
+                    <div class="col-md-2"><label class="form-label" for="make">Make</label>
+                        <input class="form-control" th:field="*{make}" maxlength="50" required></div>
+                    <div class="col-md-2"><label class="form-label" for="model">Model</label>
+                        <input class="form-control" th:field="*{model}" maxlength="50" required></div>
+                    <div class="col-md-2"><label class="form-label" for="manufactureYear">Year</label>
+                        <input type="number" min="1980" max="2100" class="form-control" th:field="*{manufactureYear}" required></div>
+                    <div class="col-md-2"><label class="form-label" for="colour">Colour</label>
+                        <input class="form-control" th:field="*{colour}" maxlength="30"></div>
+                    <div class="col-md-1 d-flex align-items-end"><button class="btn btn-primary w-100" type="submit">Add</button></div>
+                </form>
+            </div>
+            <div class="table-responsive"><table class="table table-sm align-middle mb-0">
+                <thead><tr><th>Registration</th><th>Vehicle</th><th>Year</th><th>Colour</th></tr></thead>
+                <tbody><tr th:each="v : ${customer.vehicles}"><td class="fw-semibold" th:text="${v.registrationNumber}">AB</td>
+                    <td th:text="${v.description}">Ford</td><td th:text="${v.year}">2020</td><td th:text="${v.colour}">Blue</td></tr>
+                <tr th:if="${#lists.isEmpty(customer.vehicles)}"><td colspan="4" class="text-muted">No vehicles yet. Add one to start a policy or claim.</td></tr></tbody></table></div></div>
+    </main>
+
+    <footer th:replace="~{fragments/layout :: footer}"></footer>
+</div>
+
+<th:block th:replace="~{fragments/layout :: scripts}"></th:block>
+</body>
+</html>

@@ -1,0 +1,86 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
+<head th:replace="~{fragments/layout :: head('Claim details')}"></head>
+<body>
+<aside th:replace="~{fragments/layout :: sidebar(${activePage})}"></aside>
+
+<div class="app-main">
+    <header th:replace="~{fragments/layout :: topbar}"></header>
+
+    <main class="app-content" id="main">
+        <div th:replace="~{fragments/layout :: alerts}"></div>
+        <div class="d-flex justify-content-between align-items-center flex-wrap gap-2">
+            <h1 class="page-title mb-0"><span th:text="${claim.claimNumber}">CLM</span>
+                <span class="badge badge-status ms-2 fs-6" th:classappend="'s-' + ${claim.status}" th:text="${#strings.replace(claim.status,'_',' ')}">STATUS</span></h1>
+            <a class="btn btn-outline-secondary" th:href="@{/claims}">Back to claims</a></div>
+        <div class="row g-3 mt-1">
+            <div class="col-lg-7"><div class="panel"><h2>Claim</h2>
+                <dl class="row mb-0">
+                    <dt class="col-sm-4">Customer</dt><dd class="col-sm-8"><a th:href="@{/workspace/customers/{id}(id=${claim.customerId})}" th:text="${claim.customerName} + ' (' + ${claim.customerNumber} + ')'">C</a></dd>
+                    <dt class="col-sm-4">Policy</dt><dd class="col-sm-8" th:text="${claim.policyNumber}">POL</dd>
+                    <dt class="col-sm-4">Vehicle</dt><dd class="col-sm-8" th:text="${claim.vehicleRegistration} + ' - ' + ${claim.vehicleDescription}">AB</dd>
+                    <dt class="col-sm-4">Incident date</dt><dd class="col-sm-8" th:text="${claim.incidentDate}">d</dd>
+                    <dt class="col-sm-4">Cover claimed</dt><dd class="col-sm-8" th:text="${claim.serviceType != null ? #strings.capitalizeWords(#strings.toLowerCase(#strings.replace(claim.serviceType,'_',' '))) : '-'}">-</dd>
+                    <dt class="col-sm-4">Eligibility at registration</dt><dd class="col-sm-8">
+                        <span th:if="${claim.eligibilityResult != null}" class="badge badge-status" th:classappend="'s-' + ${claim.eligibilityResult}" th:text="${#strings.replace(claim.eligibilityResult,'_',' ')}">E</span>
+                        <span th:if="${claim.eligibilityResult == null}">-</span></dd>
+                    <dt class="col-sm-4">Requested amount</dt><dd class="col-sm-8" th:text="${#numbers.formatDecimal(claim.requestedAmount,1,'COMMA',2,'POINT')}">0</dd>
+                    <dt class="col-sm-4">Approved amount</dt><dd class="col-sm-8" th:text="${claim.approvedAmount != null ? #numbers.formatDecimal(claim.approvedAmount,1,'COMMA',2,'POINT') : '-'}">-</dd>
+                    <dt class="col-sm-4">Policy deductible</dt><dd class="col-sm-8" th:text="${claim.deductible != null ? #numbers.formatDecimal(claim.deductible,1,'COMMA',2,'POINT') : '-'}">-</dd>
+                    <dt class="col-sm-4">Net payable after deductible</dt><dd class="col-sm-8 money" th:text="${claim.netPayable != null ? #numbers.formatDecimal(claim.netPayable,1,'COMMA',2,'POINT') : '-'}">-</dd>
+                    <dt class="col-sm-4">Assigned to</dt><dd class="col-sm-8" th:text="${claim.assignedTo ?: 'Unassigned'}">-</dd>
+                    <dt class="col-sm-4">Description</dt><dd class="col-sm-8 pre-wrap" th:text="${claim.description}">d</dd>
+                </dl></div>
+                <div class="panel mt-3"><h2>Status history</h2>
+                    <ul class="timeline">
+                        <li th:each="h : ${claim.history}">
+                            <strong th:text="${h.fromStatus != null and h.fromStatus != h.toStatus ? h.fromStatus + ' → ' + h.toStatus : (h.fromStatus != null ? 'Assignment (' + #strings.replace(h.toStatus,'_',' ') + ')' : h.toStatus)}">S</strong>
+                            <div class="text-muted small" th:text="${#temporals.format(h.changedAt,'dd MMM yyyy HH:mm')} + ' · ' + ${h.changedBy}">when</div>
+                            <div th:if="${h.remarks}" th:text="${h.remarks}" class="pre-wrap">remarks</div></li>
+                    </ul></div>
+                <div class="panel mt-3"><h2>Internal remarks</h2>
+                    <p class="pre-wrap" th:text="${claim.internalRemarks ?: 'No remarks yet.'}">remarks</p>
+                    <form method="post" th:action="@{/claims/{id}/remarks(id=${claim.id})}" th:object="${remarkForm}" class="d-flex gap-2">
+                        <input class="form-control" th:field="*{remark}" maxlength="1000" placeholder="Add an internal remark" aria-label="Internal remark" required>
+                        <button class="btn btn-outline-primary" type="submit">Add</button></form></div>
+            </div>
+            <div class="col-lg-5">
+                <div class="panel" th:if="${!#lists.isEmpty(claim.allowedNext)}"><h2>Update status</h2>
+                    <form method="post" th:action="@{/claims/{id}/status(id=${claim.id})}" th:object="${statusForm}" class="row g-2">
+                        <div class="col-12"><label class="form-label" for="newStatus">New status</label>
+                            <select class="form-select" th:field="*{newStatus}" id="newStatus" required>
+                                <option value="">Select</option>
+                                <option th:each="s : ${claim.allowedNext}" th:value="${s}"
+                                        th:disabled="${(s.name() == 'APPROVED' or s.name() == 'REJECTED') and !claim.canDecide}"
+                                        th:text="${#strings.replace(s,'_',' ')} + (${(s.name() == 'APPROVED' or s.name() == 'REJECTED') and !claim.canDecide} ? ' (supervisor only)' : '')">S</option></select></div>
+                        <div class="col-12"><label class="form-label" for="approvedAmount">Approved amount (when approving)</label>
+                            <input type="number" step="0.01" min="0" class="form-control" th:field="*{approvedAmount}"></div>
+                        <div class="col-12"><label class="form-label" for="remarks">Remarks (required to reject, cancel or request information)</label>
+                            <textarea class="form-control" rows="2" maxlength="1000" th:field="*{remarks}"></textarea></div>
+                        <div class="col-12"><button class="btn btn-primary" type="submit">Update status</button></div>
+                    </form></div>
+                <div class="panel mt-3"><h2>Assignment</h2>
+                    <form method="post" th:action="@{/claims/{id}/assign(id=${claim.id})}" class="d-flex gap-2">
+                        <select class="form-select" name="assigneeId" aria-label="Assign to"><option value="">Unassigned</option>
+                            <option th:each="a : ${assignees}" th:value="${a.id}" th:text="${a.name}" th:selected="${a.id == claim.assignedToId}">A</option></select>
+                        <button class="btn btn-outline-primary" type="submit">Assign</button></form></div>
+                <div class="panel mt-3"><h2>Documents</h2>
+                    <ul class="list-group mb-3">
+                        <li class="list-group-item" th:each="d : ${claim.documents}">
+                            <a th:href="@{/claims/{cid}/documents/{did}(cid=${claim.id},did=${d.id})}" th:text="${d.originalFilename}">file</a>
+                            <small class="text-muted d-block" th:text="${#numbers.formatInteger(d.sizeBytes / 1024,1)} + ' KB · ' + ${d.uploadedBy}">x</small></li>
+                        <li class="list-group-item text-muted" th:if="${#lists.isEmpty(claim.documents)}">No documents uploaded.</li></ul>
+                    <form method="post" th:action="@{/claims/{id}/documents(id=${claim.id})}" enctype="multipart/form-data" class="d-flex gap-2">
+                        <input type="file" name="file" class="form-control" accept=".pdf,.jpg,.jpeg,.png" aria-label="Supporting document" required>
+                        <button class="btn btn-outline-primary" type="submit">Upload</button></form>
+                    <small class="text-muted">PDF, JPG or PNG, up to 5 MB.</small></div>
+            </div>
+        </div>
+    </main>
+
+    <footer th:replace="~{fragments/layout :: footer}"></footer>
+</div>
+
+<th:block th:replace="~{fragments/layout :: scripts}"></th:block>
+</body>
+</html>

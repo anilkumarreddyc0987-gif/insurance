@@ -1,0 +1,263 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
+<head th:replace="~{fragments/layout :: head('Master data')}"></head>
+<body>
+<aside th:replace="~{fragments/layout :: sidebar(${activePage})}"></aside>
+
+<div class="app-main">
+    <header th:replace="~{fragments/layout :: topbar}"></header>
+
+    <main class="app-content" id="main">
+        <div th:replace="~{fragments/layout :: alerts}"></div>
+        <div class="page-head">
+            <div>
+                <h1 class="page-title">Master data</h1>
+                <p class="page-sub mb-0">Load customers, vehicles and policies in bulk. Only administrators can add master data.</p>
+            </div>
+        </div>
+
+        <ol class="stepper list-unstyled" id="stepper" aria-label="Progress">
+            <li class="step current" data-step="1">Choose data type</li>
+            <li class="step" data-step="2">Upload file</li>
+            <li class="step" data-step="3">Review checks</li>
+            <li class="step" data-step="4">Import</li>
+        </ol>
+
+        <!-- 1. Type -->
+        <div class="row g-3" role="radiogroup" aria-label="Type of master data">
+            <div class="col-md-6 col-xl-3">
+                <button type="button" class="type-card selected" data-type="products" role="radio" aria-checked="true">
+                    <span class="stat-icon" style="background:var(--amber-soft);color:var(--amber)"><i class="bi bi-collection"></i></span>
+                    <h3>1. Insurance products</h3><p>The catalogue the company offers: vehicle, health, life, home and travel products with their terms.</p></button>
+            </div>
+            <div class="col-md-6 col-xl-3">
+                <button type="button" class="type-card" data-type="customers" role="radio" aria-checked="false">
+                    <span class="stat-icon tone-blue" style="background:var(--blue-soft);color:var(--blue)"><i class="bi bi-people"></i></span>
+                    <h3>2. Customers</h3><p>Name, contact details and address. A customer number is generated unless you supply one.</p></button>
+            </div>
+            <div class="col-md-6 col-xl-3">
+                <button type="button" class="type-card" data-type="vehicles" role="radio" aria-checked="false">
+                    <span class="stat-icon" style="background:var(--teal-soft);color:var(--teal)"><i class="bi bi-car-front"></i></span>
+                    <h3>3. Vehicles</h3><p>Registration, make, model and year, linked to a customer number. Load customers first.</p></button>
+            </div>
+            <div class="col-md-6 col-xl-3">
+                <button type="button" class="type-card" data-type="policies" role="radio" aria-checked="false">
+                    <span class="stat-icon" style="background:var(--violet-soft);color:var(--violet)"><i class="bi bi-shield-check"></i></span>
+                    <h3>4. Policies</h3><p>Existing policies in bulk (dates, premium, cover, vehicles). New customers can simply be issued a product instead.</p></button>
+            </div>
+        </div>
+
+        <div class="row g-3 mt-1">
+            <!-- 2. Upload -->
+            <div class="col-lg-7">
+                <div class="panel">
+                    <h2><i class="bi bi-cloud-arrow-up text-primary"></i> Upload <span id="typeLabel">insurance products</span></h2>
+                    <div class="dropzone" id="dropzone" tabindex="0" role="button" aria-label="Choose or drop a CSV file">
+                        <i class="bi bi-cloud-arrow-up"></i>
+                        <div class="title">Drag and drop your CSV file here</div>
+                        <div class="hint">or click to browse. CSV (UTF-8), up to 2 MB and 2,000 rows.</div>
+                        <input type="file" id="fileInput" accept=".csv,text/csv" hidden>
+                    </div>
+                    <div class="file-chip mt-3 d-none" id="fileChip">
+                        <i class="bi bi-filetype-csv"></i>
+                        <div class="flex-grow-1"><div class="fw-semibold" id="fileName">file.csv</div><div class="small text-muted" id="fileSize">0 KB</div></div>
+                        <button type="button" class="btn btn-sm btn-outline-secondary" id="clearFile" aria-label="Remove file"><i class="bi bi-x-lg"></i></button>
+                    </div>
+                    <div class="d-flex flex-wrap gap-2 mt-3">
+                        <button type="button" class="btn btn-primary" id="validateBtn" disabled><i class="bi bi-check2-square"></i> Validate file</button>
+                        <button type="button" class="btn btn-success" id="importBtn" disabled><i class="bi bi-database-add"></i> <span id="importLabel">Import</span></button>
+                    </div>
+                    <p class="small text-muted mt-2 mb-0">Nothing is saved until you press Import. If any row has a problem, no rows are imported.</p>
+                </div>
+            </div>
+            <!-- Template and columns -->
+            <div class="col-lg-5">
+                <div class="panel">
+                    <h2><i class="bi bi-file-earmark-spreadsheet text-primary"></i> Template and columns</h2>
+                    <a class="btn btn-outline-primary mb-3" id="templateLink" th:href="@{/admin/master-data/templates/products.csv}">
+                        <i class="bi bi-download"></i> Download <span id="templateLabel">insurance products</span> template</a>
+                    <div class="col-list" id="columnList"></div>
+                    <p class="small text-muted mt-2 mb-0" id="columnNote"></p>
+                </div>
+            </div>
+        </div>
+
+        <!-- Current catalogue -->
+        <div class="panel mt-3">
+            <h2><i class="bi bi-collection text-primary"></i> Current insurance catalogue
+                <span class="count" th:text="${#lists.size(products)} + ' products · ' + ${typeCount} + ' active types'">0</span></h2>
+            <div class="table-responsive"><table class="table table-sm align-middle mb-0">
+                <thead><tr><th>Type</th><th>Code</th><th>Product</th><th>Covers</th><th class="text-end">Premium</th><th class="text-end">Limit</th><th>Status</th></tr></thead>
+                <tbody>
+                <tr th:each="p : ${products}">
+                    <td><i class="bi me-1" th:classappend="${p.category.icon}"></i><span th:text="${p.category.label}">Vehicle</span></td>
+                    <td class="text-nowrap" th:text="${p.code}">CODE</td>
+                    <td class="fw-semibold" th:text="${p.name}">Name</td>
+                    <td th:text="${#strings.replace(#strings.listJoin(p.coverage, ', '),'_',' ')}">covers</td>
+                    <td class="text-end money" th:text="${#numbers.formatDecimal(p.basePremium,1,'COMMA',2,'POINT')}">0</td>
+                    <td class="text-end money" th:text="${#numbers.formatDecimal(p.coverageLimit,1,'COMMA',0,'POINT')}">0</td>
+                    <td><span class="badge badge-status" th:classappend="${p.active} ? 's-ACTIVE' : 's-INACTIVE'" th:text="${p.active} ? 'Active' : 'Withdrawn'">Active</span></td></tr>
+                <tr th:if="${#lists.isEmpty(products)}"><td colspan="7" class="text-muted">No products yet. Upload a products file above.</td></tr>
+                </tbody></table></div>
+        </div>
+
+        <!-- 3. Results -->
+        <div class="panel mt-3 d-none" id="resultPanel" aria-live="polite">
+            <h2><i class="bi bi-clipboard-check text-primary"></i> Review</h2>
+            <div class="row g-2 mb-3">
+                <div class="col-4"><div class="result-tile neutral"><div class="n" id="tileRows">0</div><div class="small">Rows read</div></div></div>
+                <div class="col-4"><div class="result-tile ok"><div class="n" id="tileValid">0</div><div class="small">Rows ready</div></div></div>
+                <div class="col-4"><div class="result-tile" id="tileBadBox"><div class="n" id="tileBad">0</div><div class="small">Rows with problems</div></div></div>
+            </div>
+            <p class="mb-3 fw-semibold d-none" id="actionSummary"></p>
+            <div class="alert alert-success d-none" id="successBanner"></div>
+            <div id="errorBlock" class="d-none">
+                <h3 class="fs-6 fw-semibold">Fix these rows in your file, then upload it again</h3>
+                <div class="table-responsive error-list"><table class="table table-sm mb-3">
+                    <thead><tr><th style="width:80px">Row</th><th>Problem</th></tr></thead><tbody id="errorRows"></tbody></table></div>
+            </div>
+            <h3 class="fs-6 fw-semibold">Preview (first rows)</h3>
+            <div class="table-responsive"><table class="table table-sm mb-0"><thead id="previewHead"></thead><tbody id="previewBody"></tbody></table></div>
+        </div>
+    </main>
+
+    <footer th:replace="~{fragments/layout :: footer}"></footer>
+</div>
+
+<th:block th:replace="~{fragments/layout :: scripts}"></th:block>
+<script>
+(function () {
+    'use strict';
+    const TYPES = {
+        products: { label: 'insurance products',
+            required: ['code', 'category', 'name', 'coverage_types', 'deductible', 'coverage_limit', 'base_premium'],
+            optional: ['description', 'exclusions', 'term_months', 'active'],
+            note: 'category is VEHICLE, HEALTH, LIFE, HOME or TRAVEL. Products already in the catalogue (same code) are updated if anything changed and skipped if not; new ones are added. '
+                + 'Separate several covers with | . Vehicle products use ACCIDENT_REPAIR, THEFT, TOWING, ROADSIDE_ASSISTANCE, WINDSCREEN; other types accept your own benefit names. '
+                + 'Changing a product never alters policies already issued. Set active to false to withdraw a product.' },
+        customers: { label: 'customers',
+            required: ['first_name', 'last_name', 'mobile', 'email', 'address_line', 'city', 'postal_code'],
+            optional: ['customer_number'],
+            note: 'Leave customer_number blank to have one generated. Emails must be unique.' },
+        vehicles: { label: 'vehicles',
+            required: ['customer_number', 'registration_number', 'make', 'model', 'manufacture_year'],
+            optional: ['colour'],
+            note: 'customer_number must already exist. Registrations must be unique.' },
+        policies: { label: 'policies',
+            required: ['customer_number', 'start_date', 'expiry_date', 'premium_amount', 'payment_status',
+                       'coverage_types', 'deductible', 'coverage_limit', 'vehicle_registrations'],
+            optional: ['policy_number', 'status', 'exclusions'],
+            note: 'Policies already on the system (matched by policy_number, or by customer, dates and vehicles when it is blank) are updated if anything changed and skipped if not; new ones are added. Dates are YYYY-MM-DD. Separate several covers or vehicles with | , for example ACCIDENT_REPAIR|THEFT. '
+                + 'Covers: ACCIDENT_REPAIR, THEFT, TOWING, ROADSIDE_ASSISTANCE, WINDSCREEN. Payment status: PAID, PENDING, OVERDUE.' }
+    };
+    const $ = (id) => document.getElementById(id);
+    const base = document.querySelector('link[href$="app.css"]').getAttribute('href').replace(/css\/app\.css.*$/, '');
+    let type = 'products', file = null, validated = false;
+
+    function setStep(n) {
+        document.querySelectorAll('#stepper .step').forEach((s) => {
+            const i = Number(s.dataset.step);
+            s.classList.toggle('done', i < n);
+            s.classList.toggle('current', i === n);
+        });
+    }
+    function el(tag, text, cls) { const e = document.createElement(tag); if (text !== undefined) e.textContent = text; if (cls) e.className = cls; return e; }
+
+    function selectType(t) {
+        type = t; reset();
+        document.querySelectorAll('.type-card').forEach((c) => {
+            const on = c.dataset.type === t; c.classList.toggle('selected', on); c.setAttribute('aria-checked', String(on));
+        });
+        $('typeLabel').textContent = $('templateLabel').textContent = TYPES[t].label;
+        $('templateLink').setAttribute('href', base + 'admin/master-data/templates/' + t + '.csv');
+        const list = $('columnList'); list.replaceChildren();
+        TYPES[t].required.forEach((c) => list.append(el('code', c, 'req')));
+        TYPES[t].optional.forEach((c) => list.append(el('code', c)));
+        $('columnNote').textContent = TYPES[t].note + ' Highlighted columns are required.';
+    }
+    function reset() {
+        file = null; validated = false; $('fileInput').value = '';
+        $('fileChip').classList.add('d-none'); $('resultPanel').classList.add('d-none');
+        $('validateBtn').disabled = true; $('importBtn').disabled = true; $('importLabel').textContent = 'Import';
+        setStep(1);
+    }
+    function pick(f) {
+        if (!f) return;
+        file = f; validated = false;
+        $('fileName').textContent = f.name; $('fileSize').textContent = (f.size / 1024).toFixed(1) + ' KB';
+        $('fileChip').classList.remove('d-none'); $('resultPanel').classList.add('d-none');
+        $('validateBtn').disabled = false; $('importBtn').disabled = true; $('importLabel').textContent = 'Import';
+        setStep(2);
+    }
+    async function send(mode) {
+        const body = new FormData(); body.append('file', file);
+        const res = await csrfFetch(base + 'admin/master-data/' + type + '/' + mode, { method: 'POST', body });
+        let json = null; try { json = await res.json(); } catch (e) { /* not JSON */ }
+        if (!res.ok) { throw new Error((json && json.message) || 'The file could not be processed.'); }
+        return json;
+    }
+    function show(r) {
+        $('resultPanel').classList.remove('d-none');
+        $('tileRows').textContent = r.totalRows; $('tileValid').textContent = r.validRows;
+        const bad = r.totalRows - r.validRows;
+        $('tileBad').textContent = bad; $('tileBadBox').className = 'result-tile ' + (bad ? 'bad' : 'ok');
+        const rows = $('errorRows'); rows.replaceChildren();
+        r.errors.forEach((e) => { const tr = el('tr'); tr.append(el('td', e.row), el('td', e.message)); rows.append(tr); });
+        $('errorBlock').classList.toggle('d-none', r.errors.length === 0);
+        const head = $('previewHead'); head.replaceChildren(); const hr = el('tr');
+        hr.append(el('th', 'action')); r.headers.forEach((h) => hr.append(el('th', h))); head.append(hr);
+        const body = $('previewBody'); body.replaceChildren();
+        const tone = { NEW: 'text-bg-success', UPDATE: 'text-bg-primary', UNCHANGED: 'text-bg-secondary', ERROR: 'text-bg-danger' };
+        r.preview.forEach((row, i) => {
+            const tr = el('tr'); const a = r.actions[i]; const td = el('td'); td.append(el('span', a, 'badge ' + (tone[a] || '')));
+            tr.append(td); row.forEach((v) => tr.append(el('td', v))); body.append(tr); });
+        const sum = $('actionSummary');
+        sum.classList.toggle('d-none', r.errors.length > 0);
+        const verb = r.committed ? ['created', 'updated', 'unchanged'] : ['new', 'to update', 'unchanged'];
+        const n = r.committed ? [r.created, r.updated, r.unchanged] : [r.created, r.updated, r.unchanged];
+        sum.textContent = n[0] + ' ' + verb[0] + ', ' + n[1] + ' ' + verb[1] + ', ' + n[2] + ' ' + verb[2];
+        const banner = $('successBanner');
+        banner.classList.toggle('d-none', !r.committed);
+        if (r.committed) { banner.textContent = 'Import complete: ' + r.created + ' created, ' + r.updated + ' updated, ' + r.unchanged + ' unchanged.'; }
+    }
+    function fail(message) {
+        $('resultPanel').classList.remove('d-none');
+        $('errorBlock').classList.remove('d-none'); $('successBanner').classList.add('d-none');
+        $('tileRows').textContent = $('tileValid').textContent = $('tileBad').textContent = '-';
+        const rows = $('errorRows'); rows.replaceChildren(); const tr = el('tr'); tr.append(el('td', '-'), el('td', message)); rows.append(tr);
+        $('previewHead').replaceChildren(); $('previewBody').replaceChildren();
+    }
+    async function busy(btn, fn) {
+        const label = btn.innerHTML; btn.disabled = true; btn.innerHTML = '<span class="spinner-border spinner-border-sm"></span> Working';
+        try { await fn(); } catch (e) { fail(e.message); } finally { btn.innerHTML = label; }
+    }
+
+    document.querySelectorAll('.type-card').forEach((c) => c.addEventListener('click', () => selectType(c.dataset.type)));
+    const dz = $('dropzone');
+    dz.addEventListener('click', () => $('fileInput').click());
+    dz.addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); $('fileInput').click(); } });
+    ['dragenter', 'dragover'].forEach((ev) => dz.addEventListener(ev, (e) => { e.preventDefault(); dz.classList.add('dragover'); }));
+    ['dragleave', 'drop'].forEach((ev) => dz.addEventListener(ev, (e) => { e.preventDefault(); dz.classList.remove('dragover'); }));
+    dz.addEventListener('drop', (e) => pick(e.dataTransfer.files[0]));
+    $('fileInput').addEventListener('change', (e) => pick(e.target.files[0]));
+    $('clearFile').addEventListener('click', reset);
+    $('validateBtn').addEventListener('click', () => busy($('validateBtn'), async () => {
+        const r = await send('validate'); show(r); validated = true;
+        const ok = r.errors.length === 0;
+        const changes = r.created + r.updated;
+        $('importBtn').disabled = !ok || changes === 0;
+        $('importLabel').textContent = ok ? (changes ? 'Import ' + changes + ' change' + (changes === 1 ? '' : 's') : 'Nothing to import') : 'Import';
+        setStep(ok ? 4 : 3);
+    }));
+    $('importBtn').addEventListener('click', () => {
+        if (!validated || !confirm('Import this file now? This adds ' + TYPES[type].label + ' to the live system.')) return;
+        busy($('importBtn'), async () => {
+            const r = await send('import'); show(r);
+            if (r.committed) { $('importBtn').disabled = true; $('validateBtn').disabled = true; setStep(5); }
+        });
+    });
+    selectType('products');
+})();
+</script>
+</body>
+</html>

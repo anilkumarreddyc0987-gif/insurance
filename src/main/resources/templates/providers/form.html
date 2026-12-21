@@ -1,0 +1,46 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
+<head th:replace="~{fragments/layout :: head('Provider')}"></head>
+<body>
+<aside th:replace="~{fragments/layout :: sidebar(${activePage})}"></aside>
+
+<div class="app-main">
+    <header th:replace="~{fragments/layout :: topbar}"></header>
+
+    <main class="app-content" id="main">
+        <div th:replace="~{fragments/layout :: alerts}"></div>
+        <h1 class="page-title" th:text="${providerId == null} ? 'Add provider' : 'Edit provider'">Provider</h1>
+        <div class="panel">
+            <form method="post" th:action="${providerId == null} ? @{/providers} : @{/providers/{id}(id=${providerId})}"
+                  th:object="${providerForm}" class="row g-3" novalidate>
+                <div class="col-md-6"><label class="form-label" for="name">Name</label>
+                    <input class="form-control" th:field="*{name}" th:errorclass="is-invalid"><div class="invalid-feedback" th:errors="*{name}"></div></div>
+                <div class="col-md-6"><label class="form-label" for="category">Category</label>
+                    <select class="form-select" th:field="*{category}" th:errorclass="is-invalid"><option value="">Select</option>
+                        <option th:each="c : ${categories}" th:value="${c}" th:text="${#strings.replace(c,'_',' ')}">C</option></select>
+                    <div class="invalid-feedback" th:errors="*{category}"></div></div>
+                <div class="col-md-6"><label class="form-label" for="addressLine">Address</label>
+                    <input class="form-control" th:field="*{addressLine}" th:errorclass="is-invalid"><div class="invalid-feedback" th:errors="*{addressLine}"></div></div>
+                <div class="col-md-3"><label class="form-label" for="city">City</label>
+                    <input class="form-control" th:field="*{city}" th:errorclass="is-invalid"><div class="invalid-feedback" th:errors="*{city}"></div></div>
+                <div class="col-md-3"><label class="form-label" for="postalCode">Postal code</label>
+                    <input class="form-control" th:field="*{postalCode}" th:errorclass="is-invalid"><div class="invalid-feedback" th:errors="*{postalCode}"></div></div>
+                <div class="col-md-4"><label class="form-label" for="phone">Phone</label>
+                    <input class="form-control" th:field="*{phone}" th:errorclass="is-invalid"><div class="invalid-feedback" th:errors="*{phone}"></div></div>
+                <div class="col-md-4"><label class="form-label" for="email">Email</label>
+                    <input type="email" class="form-control" th:field="*{email}" th:errorclass="is-invalid"><div class="invalid-feedback" th:errors="*{email}"></div></div>
+                <div class="col-md-4"><label class="form-label" for="workingHours">Working hours</label>
+                    <input class="form-control" th:field="*{workingHours}" th:errorclass="is-invalid"><div class="invalid-feedback" th:errors="*{workingHours}"></div></div>
+                <div class="col-12"><div class="form-check"><input class="form-check-input" type="checkbox" th:field="*{inNetwork}">
+                    <label class="form-check-label" for="inNetwork1">In the insurance network</label></div></div>
+                <div class="col-12 d-flex gap-2"><button class="btn btn-primary" type="submit">Save</button>
+                    <a class="btn btn-outline-secondary" th:href="@{/providers}">Cancel</a></div>
+            </form></div>
+    </main>
+
+    <footer th:replace="~{fragments/layout :: footer}"></footer>
+</div>
+
+<th:block th:replace="~{fragments/layout :: scripts}"></th:block>
+</body>
+</html>

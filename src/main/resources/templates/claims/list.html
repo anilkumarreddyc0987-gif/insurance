@@ -1,0 +1,51 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
+<head th:replace="~{fragments/layout :: head('Claims')}"></head>
+<body>
+<aside th:replace="~{fragments/layout :: sidebar(${activePage})}"></aside>
+
+<div class="app-main">
+    <header th:replace="~{fragments/layout :: topbar}"></header>
+
+    <main class="app-content" id="main">
+        <div th:replace="~{fragments/layout :: alerts}"></div>
+        <div class="d-flex justify-content-between align-items-center">
+            <h1 class="page-title">Claims</h1>
+            <a class="btn btn-primary" th:href="@{/claims/new}"><i class="bi bi-plus-lg"></i> Register claim</a></div>
+        <div class="panel">
+            <form method="get" th:action="@{/claims}" th:object="${searchForm}" class="row g-2 align-items-end">
+                <div class="col-md-2"><label class="form-label" for="claimNumber">Claim ID</label><input class="form-control" id="claimNumber" name="claimNumber" th:value="*{claimNumber}"></div>
+                <div class="col-md-2"><label class="form-label" for="customerNumber">Customer ID</label><input class="form-control" id="customerNumber" name="customerNumber" th:value="*{customerNumber}"></div>
+                <div class="col-md-2"><label class="form-label" for="policyNumber">Policy number</label><input class="form-control" id="policyNumber" name="policyNumber" th:value="*{policyNumber}"></div>
+                <div class="col-md-2"><label class="form-label" for="registration">Vehicle reg.</label><input class="form-control" id="registration" name="registration" th:value="*{registration}"></div>
+                <div class="col-md-2"><label class="form-label" for="status">Status</label>
+                    <select class="form-select" id="status" name="status"><option value="">All</option>
+                        <option th:each="s : ${statuses}" th:value="${s}" th:text="${#strings.replace(s,'_',' ')}" th:selected="${searchForm.status == s}">S</option></select></div>
+                <div class="col-md-2 d-flex gap-2"><button class="btn btn-primary flex-fill" type="submit">Search</button>
+                    <a class="btn btn-outline-secondary" th:href="@{/claims}">Reset</a></div>
+            </form></div>
+        <div class="panel mt-3">
+            <div class="table-responsive"><table class="table table-hover align-middle">
+                <thead><tr><th>Claim</th><th>Customer</th><th>Policy</th><th>Vehicle</th><th>Incident</th><th>Requested</th><th>Approved</th><th>Status</th><th>Assigned to</th></tr></thead>
+                <tbody>
+                <tr th:each="c : ${claims.content}">
+                    <td><a th:href="@{/claims/{id}(id=${c.id})}" th:text="${c.claimNumber}">CLM</a></td>
+                    <td th:text="${c.customerName}">Name</td><td th:text="${c.policyNumber}">POL</td>
+                    <td th:text="${c.vehicleRegistration}">AB</td><td th:text="${c.incidentDate}">date</td>
+                    <td th:text="${#numbers.formatDecimal(c.requestedAmount,1,'COMMA',2,'POINT')}">0</td>
+                    <td th:text="${c.approvedAmount != null ? #numbers.formatDecimal(c.approvedAmount,1,'COMMA',2,'POINT') : '-'}">-</td>
+                    <td><span class="badge badge-status" th:classappend="'s-' + ${c.status}" th:text="${#strings.replace(c.status,'_',' ')}">STATUS</span></td><td th:text="${c.assignedTo ?: '-'}">-</td></tr>
+                <tr th:if="${claims.empty}"><td colspan="9" class="text-muted">No claims match your filters.</td></tr>
+                </tbody></table></div>
+            <div class="d-flex justify-content-between align-items-center">
+                <small class="text-muted" th:text="${claims.totalElements} + ' claim(s)'">0</small>
+                <nav th:replace="~{fragments/layout :: pager(${claims})}"></nav></div>
+        </div>
+    </main>
+
+    <footer th:replace="~{fragments/layout :: footer}"></footer>
+</div>
+
+<th:block th:replace="~{fragments/layout :: scripts}"></th:block>
+</body>
+</html>

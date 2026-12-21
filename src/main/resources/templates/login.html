@@ -1,0 +1,51 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('Sign in')}"></head>
+<body class="login-body">
+<main class="login-shell" id="main">
+    <section class="login-intro">
+        <span class="brand-mark"><i class="bi bi-shield-check"></i></span>
+        <h1>Insurance Agent Desktop</h1>
+        <p>Everything an agent needs for a customer call, in one place.</p>
+        <ul class="login-points">
+            <li><i class="bi bi-search"></i> Find any customer in seconds</li>
+            <li><i class="bi bi-patch-check"></i> Check cover before you commit</li>
+            <li><i class="bi bi-file-earmark-medical"></i> Register and track claims end to end</li>
+            <li><i class="bi bi-chat-left-text"></i> Keep a record of every conversation</li>
+        </ul>
+    </section>
+
+    <section class="login-panel">
+        <h2>Sign in</h2>
+        <p class="lead-sm">Use the username and password issued to you.</p>
+
+        <div th:if="${param.error}" class="alert alert-danger" role="alert">
+            Sign-in failed. Check your username and password and try again.
+        </div>
+        <div th:if="${param.expired}" class="alert alert-warning" role="alert">
+            Your session ended because this account signed in somewhere else or the session timed out. Please sign in again.
+        </div>
+        <div th:if="${param.logout}" class="alert alert-success" role="alert">
+            You have been signed out.
+        </div>
+
+        <!-- th:action adds the hidden CSRF input automatically -->
+        <form th:action="@{/login}" method="post" novalidate>
+            <div class="mb-3">
+                <label for="username" class="form-label">Username</label>
+                <div class="input-icon"><i class="bi bi-person"></i>
+                    <input type="text" id="username" name="username" class="form-control"
+                           autocomplete="username" required autofocus></div>
+            </div>
+            <div class="mb-4">
+                <label for="password" class="form-label">Password</label>
+                <div class="input-icon"><i class="bi bi-lock"></i>
+                    <input type="password" id="password" name="password" class="form-control"
+                           autocomplete="current-password" required></div>
+            </div>
+            <button type="submit" class="btn btn-primary w-100 py-2">Sign in</button>
+        </form>
+    </section>
+</main>
+</body>
+</html>

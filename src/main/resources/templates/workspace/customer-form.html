@@ -1,0 +1,113 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
+<head th:replace="~{fragments/layout :: head(${editing} ? 'Edit customer' : 'New customer')}"></head>
+<body>
+<aside th:replace="~{fragments/layout :: sidebar(${activePage})}"></aside>
+
+<div class="app-main">
+    <header th:replace="~{fragments/layout :: topbar}"></header>
+
+    <main class="app-content" id="main">
+        <div th:replace="~{fragments/layout :: alerts}"></div>
+        <div class="page-head">
+            <div>
+                <h1 class="page-title" th:text="${editing} ? 'Edit customer' : 'Register a new customer'">Customer</h1>
+                <p class="page-sub mb-0">Search the workspace first to avoid creating a duplicate record.</p>
+            </div>
+        </div>
+        <div class="panel" style="max-width: 860px; height: auto">
+            <form method="post" th:object="${customerForm}"
+                  th:action="${editing} ? @{/workspace/customers/{id}(id=${customerId})} : @{/workspace/customers}"
+                  class="row g-3" novalidate>
+                <div class="col-md-6"><label class="form-label" for="firstName">First name</label>
+                    <input class="form-control" th:field="*{firstName}" th:errorclass="is-invalid" maxlength="60" autocomplete="off" required>
+                    <div class="invalid-feedback" th:errors="*{firstName}"></div></div>
+                <div class="col-md-6"><label class="form-label" for="lastName">Last name</label>
+                    <input class="form-control" th:field="*{lastName}" th:errorclass="is-invalid" maxlength="60" autocomplete="off" required>
+                    <div class="invalid-feedback" th:errors="*{lastName}"></div></div>
+                <div class="col-md-6"><label class="form-label" for="mobile">Mobile number</label>
+                    <input class="form-control" th:field="*{mobile}" th:errorclass="is-invalid" maxlength="20" inputmode="tel" autocomplete="off" required>
+                    <div class="invalid-feedback" th:errors="*{mobile}"></div></div>
+                <div class="col-md-6"><label class="form-label" for="email">Email</label>
+                    <input type="email" class="form-control" th:field="*{email}" th:errorclass="is-invalid" maxlength="150" autocomplete="off" required>
+                    <div class="invalid-feedback" th:errors="*{email}"></div></div>
+                <div class="col-12"><label class="form-label" for="addressLine">Address</label>
+                    <input class="form-control" th:field="*{addressLine}" th:errorclass="is-invalid" maxlength="200" autocomplete="off" required>
+                    <div class="invalid-feedback" th:errors="*{addressLine}"></div></div>
+                <div class="col-md-6"><label class="form-label" for="city">City</label>
+                    <input class="form-control" th:field="*{city}" th:errorclass="is-invalid" maxlength="80" autocomplete="off" required>
+                    <div class="invalid-feedback" th:errors="*{city}"></div></div>
+                <div class="col-md-6"><label class="form-label" for="postalCode">Postcode</label>
+                    <input class="form-control text-uppercase" th:field="*{postalCode}" th:errorclass="is-invalid" maxlength="12" autocomplete="off" required>
+                    <div class="invalid-feedback" th:errors="*{postalCode}"></div></div>
+                <div class="col-12" th:if="${!editing}">
+                    <hr class="my-2">
+                    <h2 class="fs-6 fw-semibold d-flex align-items-center gap-2 mb-1"><i class="bi bi-shield-check text-primary"></i> Insurance
+                        <span class="badge text-bg-light border fw-normal" th:text="${#lists.size(products)} + ' products across ' + ${typeCount} + ' insurance types'">5 products</span></h2>
+                    <p class="text-muted small mb-3">Optional. Choose the insurance this customer is taking now. The product terms are applied automatically.</p>
+                    <div class="alert alert-secondary" th:if="${#lists.isEmpty(products)}">No insurance products are set up yet. Load them on the Master Data page first.</div>
+                    <div th:each="entry : ${catalogue}" class="mb-3">
+                        <div class="type-heading"><i class="bi" th:classappend="${entry.key.icon}"></i> <span th:text="${entry.key.label} + ' insurance'">Vehicle insurance</span></div>
+                        <div class="row g-2">
+                            <div class="col-md-6 col-xl-4" th:each="p : ${entry.value}">
+                                <label class="product-card">
+                                    <input type="checkbox" name="productIds" class="product-check" th:value="${p.id}"
+                                           th:attr="data-vehicle=${entry.key.requiresVehicle}" th:checked="${customerForm.productIds.contains(p.id)}">
+                                    <span class="product-body">
+                                        <span class="product-name" th:text="${p.name}">Motor Standard</span>
+                                        <span class="product-desc" th:text="${p.description}">Description</span>
+                                        <span class="product-meta"><span th:text="${#numbers.formatDecimal(p.basePremium,1,'COMMA',2,'POINT')}">620.00</span>
+                                            for <span th:text="${p.termMonths}">12</span> months · cover up to <span th:text="${#numbers.formatDecimal(p.coverageLimit,1,'COMMA',0,'POINT')}">20,000</span></span>
+                                    </span>
+                                </label>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="row g-3" id="policyTerms">
+                        <div class="col-md-4"><label class="form-label" for="policyStartDate">Cover starts</label>
+                            <input type="date" class="form-control" th:field="*{policyStartDate}"></div>
+                        <div class="col-md-4"><label class="form-label" for="paymentStatus">Payment status</label>
+                            <select class="form-select" th:field="*{paymentStatus}">
+                                <option th:each="s : ${paymentStatuses}" th:value="${s}" th:text="${#strings.capitalize(#strings.toLowerCase(s))}">Paid</option></select></div>
+                    </div>
+                    <div class="row g-3 mt-1 d-none" id="vehicleBlock">
+                        <div class="col-12"><span class="fw-semibold"><i class="bi bi-car-front text-primary"></i> Vehicle to insure</span>
+                            <span class="text-muted small ms-2">Required for vehicle insurance</span></div>
+                        <div class="col-md-3"><label class="form-label" for="vehicleRegistration">Registration</label>
+                            <input class="form-control text-uppercase" th:field="*{vehicleRegistration}" th:errorclass="is-invalid" maxlength="15">
+                            <div class="invalid-feedback" th:errors="*{vehicleRegistration}"></div></div>
+                        <div class="col-md-3"><label class="form-label" for="vehicleMake">Make</label>
+                            <input class="form-control" th:field="*{vehicleMake}" maxlength="50"></div>
+                        <div class="col-md-3"><label class="form-label" for="vehicleModel">Model</label>
+                            <input class="form-control" th:field="*{vehicleModel}" maxlength="50"></div>
+                        <div class="col-md-1"><label class="form-label" for="vehicleYear">Year</label>
+                            <input type="number" min="1980" max="2100" class="form-control" th:field="*{vehicleYear}"></div>
+                        <div class="col-md-2"><label class="form-label" for="vehicleColour">Colour</label>
+                            <input class="form-control" th:field="*{vehicleColour}" maxlength="30"></div>
+                    </div>
+                </div>
+                <div class="col-12 d-flex gap-2">
+                    <button class="btn btn-primary" type="submit" th:text="${editing} ? 'Save changes' : 'Register customer'">Save</button>
+                    <a class="btn btn-outline-secondary"
+                       th:href="${editing} ? @{/workspace/customers/{id}(id=${customerId})} : @{/workspace}">Cancel</a></div>
+            </form>
+        </div>
+    </main>
+
+    <footer th:replace="~{fragments/layout :: footer}"></footer>
+</div>
+
+<th:block th:replace="~{fragments/layout :: scripts}"></th:block>
+<script>
+    // The vehicle details are only needed when a vehicle insurance product is ticked.
+    (function () {
+        const block = document.getElementById('vehicleBlock');
+        if (!block) { return; }
+        const checks = document.querySelectorAll('.product-check');
+        const sync = () => block.classList.toggle('d-none', ![...checks].some((c) => c.checked && c.dataset.vehicle === 'true'));
+        checks.forEach((c) => c.addEventListener('change', sync));
+        sync();
+    })();
+</script>
+</body>
+</html>

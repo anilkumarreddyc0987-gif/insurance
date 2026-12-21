@@ -1,0 +1,82 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
+<head th:replace="~{fragments/layout :: head('Add insurance')}"></head>
+<body>
+<aside th:replace="~{fragments/layout :: sidebar(${activePage})}"></aside>
+
+<div class="app-main">
+    <header th:replace="~{fragments/layout :: topbar}"></header>
+
+    <main class="app-content" id="main">
+        <div th:replace="~{fragments/layout :: alerts}"></div>
+        <div class="page-head">
+            <div>
+                <h1 class="page-title">Add insurance</h1>
+                <p class="page-sub mb-0">For <strong th:text="${customer.fullName} + ' (' + ${customer.customerNumber} + ')'">Customer</strong>.
+                    We currently provide <strong th:text="${#lists.size(products)}">5</strong> products across
+                    <strong th:text="${typeCount}">2</strong> insurance types.</p>
+            </div>
+        </div>
+
+        <div class="panel" style="height:auto">
+            <form method="post" th:action="@{/workspace/customers/{id}/policies(id=${customer.id})}" th:object="${policyForm}" novalidate>
+                <div class="alert alert-secondary" th:if="${#lists.isEmpty(products)}">No insurance products are set up yet. Load them on the Master Data page first.</div>
+                <div th:each="entry : ${catalogue}" class="mb-3">
+                    <div class="type-heading"><i class="bi" th:classappend="${entry.key.icon}"></i> <span th:text="${entry.key.label} + ' insurance'">Vehicle insurance</span></div>
+                    <div class="row g-2">
+                        <div class="col-md-6 col-xl-4" th:each="p : ${entry.value}">
+                            <label class="product-card">
+                                <input type="radio" name="productId" class="product-check" th:value="${p.id}"
+                                       th:attr="data-vehicle=${entry.key.requiresVehicle}" th:checked="${policyForm.productId == p.id}">
+                                <span class="product-body">
+                                    <span class="product-name" th:text="${p.name}">Motor Standard</span>
+                                    <span class="product-desc" th:text="${p.description}">Description</span>
+                                    <span class="product-meta"><span th:text="${#numbers.formatDecimal(p.basePremium,1,'COMMA',2,'POINT')}">620.00</span>
+                                        for <span th:text="${p.termMonths}">12</span> months · excess <span th:text="${#numbers.formatDecimal(p.deductible,1,'COMMA',2,'POINT')}">250.00</span>
+                                        · cover up to <span th:text="${#numbers.formatDecimal(p.coverageLimit,1,'COMMA',0,'POINT')}">20,000</span></span>
+                                </span>
+                            </label>
+                        </div>
+                    </div>
+                </div>
+                <div class="text-danger small mb-2" th:errors="*{productId}"></div>
+
+                <div class="row g-3">
+                    <div class="col-md-3"><label class="form-label" for="startDate">Cover starts</label>
+                        <input type="date" class="form-control" th:field="*{startDate}" th:errorclass="is-invalid">
+                        <div class="invalid-feedback" th:errors="*{startDate}"></div></div>
+                    <div class="col-md-3"><label class="form-label" for="paymentStatus">Payment status</label>
+                        <select class="form-select" th:field="*{paymentStatus}">
+                            <option th:each="s : ${paymentStatuses}" th:value="${s}" th:text="${#strings.capitalize(#strings.toLowerCase(s))}">Paid</option></select></div>
+                    <div class="col-12" id="vehicleBlock">
+                        <span class="form-label d-block">Vehicles to insure (vehicle insurance only)</span>
+                        <div class="alert alert-warning py-2" th:if="${#lists.isEmpty(customer.vehicles)}">
+                            This customer has no vehicles yet. Add a vehicle on the customer profile first.</div>
+                        <div class="form-check" th:each="v : ${customer.vehicles}">
+                            <input class="form-check-input" type="checkbox" name="vehicleIds" th:id="'veh-' + ${v.id}" th:value="${v.id}"
+                                   th:checked="${policyForm.vehicleIds.contains(v.id)}">
+                            <label class="form-check-label" th:for="'veh-' + ${v.id}" th:text="${v.registrationNumber} + ' - ' + ${v.description}">AB</label></div>
+                    </div>
+                </div>
+                <div class="d-flex gap-2 mt-3">
+                    <button class="btn btn-primary" type="submit">Issue insurance</button>
+                    <a class="btn btn-outline-secondary" th:href="@{/workspace/customers/{id}(id=${customer.id})}">Cancel</a></div>
+            </form>
+        </div>
+    </main>
+
+    <footer th:replace="~{fragments/layout :: footer}"></footer>
+</div>
+
+<th:block th:replace="~{fragments/layout :: scripts}"></th:block>
+<script>
+    (function () {
+        const block = document.getElementById('vehicleBlock');
+        const radios = document.querySelectorAll('.product-check');
+        const sync = () => block.classList.toggle('d-none', ![...radios].some((r) => r.checked && r.dataset.vehicle === 'true'));
+        radios.forEach((r) => r.addEventListener('change', sync));
+        sync();
+    })();
+</script>
+</body>
+</html>

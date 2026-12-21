@@ -1,0 +1,52 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
+<head th:replace="~{fragments/layout :: head('Providers')}"></head>
+<body>
+<aside th:replace="~{fragments/layout :: sidebar(${activePage})}"></aside>
+
+<div class="app-main">
+    <header th:replace="~{fragments/layout :: topbar}"></header>
+
+    <main class="app-content" id="main">
+        <div th:replace="~{fragments/layout :: alerts}"></div>
+        <div class="d-flex justify-content-between align-items-center">
+            <h1 class="page-title">Providers</h1>
+            <a class="btn btn-primary" sec:authorize="hasRole('ADMIN')" th:href="@{/providers/new}"><i class="bi bi-plus-lg"></i> Add provider</a></div>
+        <div class="panel">
+            <form method="get" th:action="@{/providers}" th:object="${searchForm}" class="row g-2 align-items-end">
+                <div class="col-md-2"><label class="form-label" for="city">City</label><input class="form-control" id="city" name="city" th:value="*{city}"></div>
+                <div class="col-md-2"><label class="form-label" for="postalCode">Postal code</label><input class="form-control" id="postalCode" name="postalCode" th:value="*{postalCode}"></div>
+                <div class="col-md-3"><label class="form-label" for="location">Location / name</label><input class="form-control" id="location" name="location" th:value="*{location}"></div>
+                <div class="col-md-3"><label class="form-label" for="category">Category</label>
+                    <select class="form-select" id="category" name="category"><option value="">All</option>
+                        <option th:each="c : ${categories}" th:value="${c}" th:text="${#strings.replace(c,'_',' ')}" th:selected="${searchForm.category == c}">C</option></select></div>
+                <div class="col-md-2 d-flex gap-2"><button class="btn btn-primary flex-fill" type="submit">Search</button>
+                    <a class="btn btn-outline-secondary" th:href="@{/providers}">Reset</a></div>
+            </form></div>
+        <div class="panel mt-3">
+            <div class="table-responsive"><table class="table table-hover align-middle">
+                <thead><tr><th>Name</th><th>Category</th><th>Address</th><th>Contact</th><th>Working hours</th><th>Network</th><th sec:authorize="hasRole('ADMIN')"></th></tr></thead>
+                <tbody>
+                <tr th:each="p : ${providers.content}" th:classappend="${!p.active} ? 'table-secondary'">
+                    <td><strong th:text="${p.name}">N</strong><span class="badge text-bg-secondary ms-1" th:unless="${p.active}">Inactive</span></td>
+                    <td th:text="${#strings.replace(p.category,'_',' ')}">C</td>
+                    <td th:text="${p.addressLine} + ', ' + ${p.city} + ' ' + ${p.postalCode}">addr</td>
+                    <td><span th:text="${p.phone}">0</span><br><small th:text="${p.email}">e</small></td>
+                    <td th:text="${p.workingHours}">24h</td>
+                    <td><span class="badge badge-status" th:classappend="${p.inNetwork} ? 's-ACTIVE' : 's-CANCELLED'" th:text="${p.inNetwork} ? 'In network' : 'Out of network'">N</span></td>
+                    <td class="table-actions text-nowrap" sec:authorize="hasRole('ADMIN')">
+                        <a class="btn btn-sm btn-outline-primary" th:href="@{/providers/{id}/edit(id=${p.id})}">Edit</a>
+                        <form method="post" th:action="@{/providers/{id}/active(id=${p.id})}">
+                            <input type="hidden" name="active" th:value="${!p.active}">
+                            <button class="btn btn-sm btn-outline-secondary" type="submit" th:text="${p.active} ? 'Deactivate' : 'Activate'">Deactivate</button></form></td></tr>
+                <tr th:if="${providers.empty}"><td colspan="7" class="text-muted">No providers match your search.</td></tr>
+                </tbody></table></div>
+            <nav th:replace="~{fragments/layout :: pager(${providers})}"></nav></div>
+    </main>
+
+    <footer th:replace="~{fragments/layout :: footer}"></footer>
+</div>
+
+<th:block th:replace="~{fragments/layout :: scripts}"></th:block>
+</body>
+</html>

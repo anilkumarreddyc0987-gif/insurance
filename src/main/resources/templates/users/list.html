@@ -1,0 +1,58 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
+<head th:replace="~{fragments/layout :: head('User management')}"></head>
+<body>
+<aside th:replace="~{fragments/layout :: sidebar(${activePage})}"></aside>
+
+<div class="app-main">
+    <header th:replace="~{fragments/layout :: topbar}"></header>
+
+    <main class="app-content" id="main">
+        <div th:replace="~{fragments/layout :: alerts}"></div>
+        <div class="d-flex justify-content-between align-items-center">
+            <h1 class="page-title">User management</h1>
+            <button class="btn btn-primary" type="button" data-bs-toggle="collapse" data-bs-target="#createUser">
+                <i class="bi bi-plus-lg"></i> New user</button></div>
+        <div class="collapse" id="createUser" th:classappend="${openCreate} ? 'show'">
+            <div class="panel">
+                <form method="post" th:action="@{/users}" th:object="${userForm}" class="row g-3" novalidate autocomplete="off">
+                    <div class="col-md-3"><label class="form-label" for="username">Username</label>
+                        <input class="form-control" th:field="*{username}" th:errorclass="is-invalid"><div class="invalid-feedback" th:errors="*{username}"></div></div>
+                    <div class="col-md-3"><label class="form-label" for="fullName">Full name</label>
+                        <input class="form-control" th:field="*{fullName}" th:errorclass="is-invalid"><div class="invalid-feedback" th:errors="*{fullName}"></div></div>
+                    <div class="col-md-3"><label class="form-label" for="email">Email</label>
+                        <input type="email" class="form-control" th:field="*{email}" th:errorclass="is-invalid"><div class="invalid-feedback" th:errors="*{email}"></div></div>
+                    <div class="col-md-3"><label class="form-label" for="role">Role</label>
+                        <select class="form-select" th:field="*{role}" th:errorclass="is-invalid"><option value="">Select</option>
+                            <option th:each="r : ${roles}" th:value="${r}" th:text="${r}">R</option></select>
+                        <div class="invalid-feedback" th:errors="*{role}"></div></div>
+                    <div class="col-md-6"><label class="form-label" for="password">Temporary password (10+ characters)</label>
+                        <input type="password" class="form-control" th:field="*{password}" th:errorclass="is-invalid" autocomplete="new-password">
+                        <div class="invalid-feedback" th:errors="*{password}"></div></div>
+                    <div class="col-12"><button class="btn btn-primary" type="submit">Create user</button></div>
+                </form></div></div>
+        <div class="panel mt-3"><div class="table-responsive"><table class="table align-middle mb-0">
+            <thead><tr><th>Username</th><th>Name</th><th>Email</th><th>Role</th><th>Status</th><th>Actions</th></tr></thead>
+            <tbody><tr th:each="u : ${users}">
+                <td th:text="${u.username}">u</td><td th:text="${u.fullName}">n</td><td th:text="${u.email}">e</td>
+                <td><form method="post" th:action="@{/users/{id}/role(id=${u.id})}" class="d-inline-flex gap-1">
+                    <select name="role" class="form-select form-select-sm" aria-label="Role">
+                        <option th:each="r : ${roles}" th:value="${r}" th:text="${r}" th:selected="${#lists.contains(u.roles, r)}">R</option></select>
+                    <button class="btn btn-sm btn-outline-secondary" type="submit">Set</button></form></td>
+                <td><span class="badge badge-status" th:classappend="${u.enabled} ? 's-ACTIVE' : 's-CANCELLED'" th:text="${u.enabled} ? 'Enabled' : 'Disabled'">E</span></td>
+                <td class="table-actions text-nowrap">
+                    <form method="post" th:action="@{/users/{id}/enabled(id=${u.id})}">
+                        <input type="hidden" name="enabled" th:value="${!u.enabled}">
+                        <button class="btn btn-sm btn-outline-secondary" type="submit" th:text="${u.enabled} ? 'Disable' : 'Enable'">Disable</button></form>
+                    <form method="post" th:action="@{/users/{id}/password(id=${u.id})}" class="d-inline-flex gap-1" autocomplete="off">
+                        <input type="password" name="password" class="form-control form-control-sm" placeholder="New password" minlength="10" maxlength="72" aria-label="New password" required autocomplete="new-password">
+                        <button class="btn btn-sm btn-outline-primary" type="submit">Reset</button></form></td>
+            </tr></tbody></table></div></div>
+    </main>
+
+    <footer th:replace="~{fragments/layout :: footer}"></footer>
+</div>
+
+<th:block th:replace="~{fragments/layout :: scripts}"></th:block>
+</body>
+</html>

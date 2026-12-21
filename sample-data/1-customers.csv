@@ -1,0 +1,11 @@
+customer_number,first_name,last_name,mobile,email,address_line,city,postal_code
+CUST-9001,Alice,Sample,07700 900101,alice.sample@example.com,1 Test Street,Leeds,LS1 1AA
+CUST-9002,Bob,Example,07700 900102,bob.example@example.com,2 Test Road,Manchester,M1 2BB
+CUST-9003,Carol,Demo,07700 900103,carol.demo@example.com,3 Test Lane,Birmingham,B1 3CC
+CUST-9004,David,Testcase,07700 900104,david.testcase@example.com,4 Test Avenue,Bristol,BS1 4DD
+CUST-9005,Emma,Placeholder,07700 900105,emma.placeholder@example.com,5 Test Close,Sheffield,S1 5EE
+CUST-9006,Frank,Fictional,07700 900106,frank.fictional@example.com,6 Test Gardens,Liverpool,L1 6FF
+CUST-9007,Grace,Mockford,07700 900107,grace.mockford@example.com,7 Test Place,Newcastle,NE1 7GG
+CUST-9008,Henry,Dummy,07700 900108,henry.dummy@example.com,8 Test Court,Nottingham,NG1 8HH
+CUST-9009,Isla,Trial,07700 900109,isla.trial@example.com,9 Test Way,Cardiff,CF10 9JJ
+CUST-9010,Jack,Sandbox,07700 900110,jack.sandbox@example.com,10 Test Drive,Glasgow,G1 1KK

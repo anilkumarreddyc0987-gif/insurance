@@ -1,0 +1,101 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
+<head th:replace="~{fragments/layout :: head('Interaction details')}"></head>
+<body>
+<aside th:replace="~{fragments/layout :: sidebar(${activePage})}"></aside>
+
+<div class="app-main">
+    <header th:replace="~{fragments/layout :: topbar}"></header>
+
+    <main class="app-content" id="main">
+        <div th:replace="~{fragments/layout :: alerts}"></div>
+        <div class="d-flex justify-content-between align-items-center flex-wrap gap-2">
+            <h1 class="page-title mb-0"><span th:text="${interaction.referenceNumber}">INT</span>
+                <span class="badge badge-status ms-2 fs-6" th:classappend="'s-' + ${interaction.status}" th:text="${#strings.replace(interaction.status,'_',' ')}">STATUS</span></h1>
+            <a class="btn btn-outline-secondary" th:href="@{/interactions}">Back to interactions</a></div>
+        <div class="row g-3 mt-1">
+            <div class="col-lg-7">
+                <div class="panel"><h2 th:text="${interaction.subject}">Subject</h2>
+                    <dl class="row mb-0">
+                        <dt class="col-sm-4">Customer</dt><dd class="col-sm-8"><a th:href="@{/workspace/customers/{id}(id=${interaction.customerId})}" th:text="${interaction.customerName} + ' (' + ${interaction.customerNumber} + ')'">C</a></dd>
+                        <dt class="col-sm-4">Channel / category</dt><dd class="col-sm-8" th:text="${interaction.channel} + ' / ' + ${#strings.replace(interaction.category,'_',' ')}">x</dd>
+                        <dt class="col-sm-4">Assigned to</dt><dd class="col-sm-8" th:text="${interaction.assignedTo ?: 'Unassigned'}">-</dd>
+                        <dt class="col-sm-4">Follow-up date</dt><dd class="col-sm-8" th:text="${interaction.followUpDate ?: '-'}">-</dd>
+                        <dt class="col-sm-4">Recorded by</dt><dd class="col-sm-8" th:text="${interaction.createdBy} + ', ' + ${#temporals.format(interaction.createdAt,'dd MMM yyyy HH:mm')}">x</dd>
+                        <dt class="col-sm-4">Concern</dt><dd class="col-sm-8 pre-wrap" th:text="${interaction.concern}">c</dd>
+                        <dt class="col-sm-4" th:if="${interaction.resolution}">Resolution</dt><dd class="col-sm-8 pre-wrap" th:if="${interaction.resolution}" th:text="${interaction.resolution}">r</dd>
+                    </dl></div>
+                <div class="panel mt-3"><h2>Comments and notes</h2>
+                    <form id="commentForm" th:data-url="@{/api/interactions/{id}/comments(id=${interaction.id})}" class="d-flex gap-2 mb-3"
+                          th:if="${interaction.status.name() != 'CLOSED'}">
+                        <input class="form-control" id="commentText" maxlength="2000" placeholder="Add a comment" aria-label="Comment" required>
+                        <button class="btn btn-primary" type="submit">Add</button></form>
+                    <div class="text-danger small mb-2" id="commentError" role="alert"></div>
+                    <ul class="list-unstyled mb-0" id="commentList">
+                        <li class="border-bottom py-2" th:each="c : ${interaction.comments}">
+                            <div class="pre-wrap" th:text="${c.text}">t</div>
+                            <small class="text-muted" th:text="${c.author} + ' · ' + ${#temporals.format(c.createdAt,'dd MMM yyyy HH:mm')}">a</small></li></ul></div>
+                <div class="panel mt-3"><h2>History</h2>
+                    <ul class="timeline">
+                        <li th:each="h : ${interaction.history}">
+                            <strong th:text="${h.fromStatus != null and h.fromStatus != h.toStatus ? h.fromStatus + ' → ' + h.toStatus : (h.fromStatus != null ? 'Assignment (' + #strings.replace(h.toStatus,'_',' ') + ')' : h.toStatus)}">S</strong>
+                            <div class="text-muted small" th:text="${#temporals.format(h.changedAt,'dd MMM yyyy HH:mm')} + ' · ' + ${h.changedBy}">w</div>
+                            <div th:if="${h.note}" class="pre-wrap" th:text="${h.note}">note</div></li></ul></div>
+            </div>
+            <div class="col-lg-5">
+                <div class="panel" th:if="${!#lists.isEmpty(interaction.allowedNext)}"><h2>Update status</h2>
+                    <form method="post" th:action="@{/interactions/{id}/status(id=${interaction.id})}" th:object="${statusForm}" class="row g-2">
+                        <div class="col-12"><label class="form-label" for="newStatus">New status</label>
+                            <select class="form-select" th:field="*{newStatus}" id="newStatus" required><option value="">Select</option>
+                                <option th:each="s : ${interaction.allowedNext}" th:value="${s}" th:text="${#strings.replace(s,'_',' ')}">S</option></select></div>
+                        <div class="col-12"><label class="form-label" for="resolution">Resolution (required to resolve or close)</label>
+                            <textarea class="form-control" rows="2" maxlength="2000" th:field="*{resolution}"></textarea></div>
+                        <div class="col-12"><label class="form-label" for="followUpDate">Follow-up date</label>
+                            <input type="date" class="form-control" th:field="*{followUpDate}"></div>
+                        <div class="col-12"><label class="form-label" for="note">Note (required when escalating)</label>
+                            <textarea class="form-control" rows="2" maxlength="1000" th:field="*{note}"></textarea></div>
+                        <div class="col-12"><button class="btn btn-primary" type="submit">Update status</button></div></form></div>
+                <div class="panel mt-3" th:if="${interaction.status.name() != 'CLOSED' and interaction.status.name() != 'RESOLVED' and interaction.status.name() != 'ESCALATED'}">
+                    <h2>Escalate unresolved concern</h2>
+                    <form method="post" th:action="@{/interactions/{id}/escalate(id=${interaction.id})}" class="d-flex gap-2">
+                        <input class="form-control" name="reason" maxlength="1000" placeholder="Reason for escalation" aria-label="Escalation reason" required>
+                        <button class="btn btn-outline-danger" type="submit">Escalate</button></form></div>
+                <div class="panel mt-3" th:if="${interaction.status.name() != 'CLOSED'}"><h2>Assignment</h2>
+                    <form method="post" th:action="@{/interactions/{id}/assign(id=${interaction.id})}" class="d-flex gap-2">
+                        <select class="form-select" name="assigneeId" aria-label="Assign to"><option value="">Unassigned</option>
+                            <option th:each="a : ${assignees}" th:value="${a.id}" th:text="${a.name}" th:selected="${a.id == interaction.assignedToId}">A</option></select>
+                        <button class="btn btn-outline-primary" type="submit">Assign</button></form></div>
+            </div>
+        </div>
+    </main>
+
+    <footer th:replace="~{fragments/layout :: footer}"></footer>
+</div>
+
+<th:block th:replace="~{fragments/layout :: scripts}"></th:block>
+<script>
+    // AJAX: add a comment without reloading. Text is inserted with textContent, so it cannot inject HTML.
+    const form = document.getElementById('commentForm');
+    if (form) {
+        form.addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const input = document.getElementById('commentText');
+            const error = document.getElementById('commentError');
+            error.textContent = '';
+            const res = await csrfFetch(form.dataset.url, { method: 'POST',
+                headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ text: input.value }) });
+            const body = await res.json();
+            if (!res.ok) { error.textContent = body.message || 'Could not add the comment.'; return; }
+            const li = document.createElement('li');
+            li.className = 'border-bottom py-2';
+            const text = document.createElement('div'); text.className = 'pre-wrap'; text.textContent = body.text;
+            const meta = document.createElement('small'); meta.className = 'text-muted';
+            meta.textContent = body.author + ' · just now';
+            li.append(text, meta);
+            document.getElementById('commentList').prepend(li);
+            input.value = '';
+        });
+    }
+</script>
+</body>
+</html>

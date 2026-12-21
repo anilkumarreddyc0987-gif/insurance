@@ -1,0 +1,56 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
+<head th:replace="~{fragments/layout :: head('Workspace')}"></head>
+<body>
+<aside th:replace="~{fragments/layout :: sidebar(${activePage})}"></aside>
+
+<div class="app-main">
+    <header th:replace="~{fragments/layout :: topbar}"></header>
+
+    <main class="app-content" id="main">
+        <div th:replace="~{fragments/layout :: alerts}"></div>
+        <div class="page-head">
+            <div><h1 class="page-title">Workspace</h1>
+                <p class="page-sub mb-0">Find a customer by any identifier, then act on their behalf.</p></div>
+            <a class="btn btn-primary" sec:authorize="hasRole('ADMIN')" th:href="@{/admin/master-data}"><i class="bi bi-database-up"></i> Master data</a>
+        </div>
+        <div class="panel">
+            <form method="get" th:action="@{/workspace}" th:object="${searchForm}" class="row g-2 align-items-end">
+                <div class="col-md-3"><label class="form-label" for="field">Search by</label>
+                    <select id="field" name="field" class="form-select">
+                        <option value="ANY" th:selected="*{field == null or field == 'ANY'}">Any field</option>
+                        <option value="CUSTOMER_ID" th:selected="*{field == 'CUSTOMER_ID'}">Customer ID</option>
+                        <option value="NAME" th:selected="*{field == 'NAME'}">Customer name</option>
+                        <option value="POLICY" th:selected="*{field == 'POLICY'}">Policy number</option>
+                        <option value="MOBILE" th:selected="*{field == 'MOBILE'}">Mobile number</option>
+                        <option value="EMAIL" th:selected="*{field == 'EMAIL'}">Email address</option>
+                        <option value="VEHICLE" th:selected="*{field == 'VEHICLE'}">Vehicle registration</option>
+                    </select></div>
+                <div class="col-md-6"><label class="form-label" for="term">Search term</label>
+                    <input id="term" name="term" class="form-control" maxlength="100" th:value="*{term}" required></div>
+                <div class="col-md-3"><button class="btn btn-primary w-100" type="submit"><i class="bi bi-search"></i> Search</button></div>
+            </form>
+        </div>
+        <div class="panel mt-3" th:if="${searched}">
+            <h2>Results</h2>
+            <div class="empty-state" th:if="${#lists.isEmpty(results)}"><i class="bi bi-person-x"></i>
+                No customers matched your search.
+                <span sec:authorize="!hasRole('ADMIN')">New customers are added by an administrator.</span></div>
+            <div class="table-responsive" th:unless="${#lists.isEmpty(results)}">
+                <table class="table table-hover align-middle mb-0">
+                    <thead><tr><th>Customer ID</th><th>Name</th><th>Mobile</th><th>Email</th><th>City</th><th></th></tr></thead>
+                    <tbody><tr th:each="c : ${results}">
+                        <td class="text-nowrap" th:text="${c.customerNumber}">CUST</td>
+                        <td><div class="d-flex align-items-center gap-2"><span class="avatar" aria-hidden="true" th:text="${#strings.substring(c.fullName,0,1)}">A</span><a class="fw-semibold text-decoration-none" th:href="@{/workspace/customers/{id}(id=${c.id})}" th:text="${c.fullName}">Name</a></div></td>
+                        <td th:text="${c.mobile}">07</td><td th:text="${c.email}">e</td><td th:text="${c.city}">City</td>
+                        <td><a class="btn btn-sm btn-outline-primary" th:href="@{/workspace/customers/{id}(id=${c.id})}">View</a></td>
+                    </tr></tbody></table></div>
+        </div>
+    </main>
+
+    <footer th:replace="~{fragments/layout :: footer}"></footer>
+</div>
+
+<th:block th:replace="~{fragments/layout :: scripts}"></th:block>
+</body>
+</html>

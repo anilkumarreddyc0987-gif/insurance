@@ -1,0 +1,48 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
+<head th:replace="~{fragments/layout :: head('New interaction')}"></head>
+<body>
+<aside th:replace="~{fragments/layout :: sidebar(${activePage})}"></aside>
+
+<div class="app-main">
+    <header th:replace="~{fragments/layout :: topbar}"></header>
+
+    <main class="app-content" id="main">
+        <div th:replace="~{fragments/layout :: alerts}"></div>
+        <h1 class="page-title">New interaction</h1>
+        <div th:if="${customer == null}" th:replace="~{fragments/layout :: picker('/interactions/new', 'Choose the customer')}"></div>
+        <div class="panel" th:if="${customer != null}">
+            <h2 th:text="${customer.fullName} + ' (' + ${customer.customerNumber} + ')'">Customer</h2>
+            <form method="post" th:action="@{/interactions}" th:object="${interactionForm}" class="row g-3" novalidate>
+                <input type="hidden" th:field="*{customerId}">
+                <div class="col-md-4"><label class="form-label" for="channel">Channel</label>
+                    <select class="form-select" th:field="*{channel}" th:errorclass="is-invalid"><option value="">Select</option>
+                        <option th:each="c : ${channels}" th:value="${c}" th:text="${c}">C</option></select>
+                    <div class="invalid-feedback" th:errors="*{channel}"></div></div>
+                <div class="col-md-4"><label class="form-label" for="category">Category</label>
+                    <select class="form-select" th:field="*{category}" th:errorclass="is-invalid"><option value="">Select</option>
+                        <option th:each="c : ${categories}" th:value="${c}" th:text="${#strings.replace(c,'_',' ')}">C</option></select>
+                    <div class="invalid-feedback" th:errors="*{category}"></div></div>
+                <div class="col-md-4"><label class="form-label" for="followUpDate">Follow-up date</label>
+                    <input type="date" class="form-control" th:field="*{followUpDate}" th:errorclass="is-invalid">
+                    <div class="invalid-feedback" th:errors="*{followUpDate}"></div></div>
+                <div class="col-md-8"><label class="form-label" for="subject">Subject</label>
+                    <input class="form-control" maxlength="150" th:field="*{subject}" th:errorclass="is-invalid">
+                    <div class="invalid-feedback" th:errors="*{subject}"></div></div>
+                <div class="col-md-4"><label class="form-label" for="assignedToId">Assign to</label>
+                    <select class="form-select" th:field="*{assignedToId}"><option value="">Unassigned</option>
+                        <option th:each="a : ${assignees}" th:value="${a.id}" th:text="${a.name}">A</option></select></div>
+                <div class="col-12"><label class="form-label" for="concern">Customer concern</label>
+                    <textarea class="form-control" rows="4" maxlength="2000" th:field="*{concern}" th:errorclass="is-invalid"></textarea>
+                    <div class="invalid-feedback" th:errors="*{concern}"></div></div>
+                <div class="col-12 d-flex gap-2"><button class="btn btn-primary" type="submit">Save interaction</button>
+                    <a class="btn btn-outline-secondary" th:href="@{/interactions}">Cancel</a></div>
+            </form></div>
+    </main>
+
+    <footer th:replace="~{fragments/layout :: footer}"></footer>
+</div>
+
+<th:block th:replace="~{fragments/layout :: scripts}"></th:block>
+</body>
+</html>

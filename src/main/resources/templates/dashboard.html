@@ -1,0 +1,150 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
+<head th:replace="~{fragments/layout :: head('Dashboard')}"></head>
+<body>
+<aside th:replace="~{fragments/layout :: sidebar(${activePage})}"></aside>
+
+<div class="app-main">
+    <header th:replace="~{fragments/layout :: topbar}"></header>
+
+    <main class="app-content" id="main">
+        <div th:replace="~{fragments/layout :: alerts}"></div>
+        <div class="page-head">
+            <div>
+                <h1 class="page-title">Dashboard</h1>
+                <p class="page-sub mb-0">Welcome back, <strong sec:authentication="name">agent</strong>. Here is what needs your attention.</p>
+            </div>
+            <div class="d-flex gap-2">
+                <a class="btn btn-outline-primary" sec:authorize="hasRole('ADMIN')" th:href="@{/admin/master-data}"><i class="bi bi-database-up"></i> Master data</a>
+                <a class="btn btn-primary" th:href="@{/claims/new}"><i class="bi bi-file-earmark-plus"></i> Register claim</a>
+                <button class="btn btn-outline-secondary" id="refreshStats" type="button" title="Refresh figures" aria-label="Refresh figures">
+                    <i class="bi bi-arrow-clockwise"></i></button>
+            </div>
+        </div>
+
+        <div class="row g-3" id="statCards">
+            <div class="col-6 col-xl-3"><a class="text-decoration-none" th:href="@{/workspace}">
+                <div class="stat-card tone-blue"><span class="stat-icon"><i class="bi bi-people"></i></span>
+                    <div><div class="stat-label">Total customers</div><div class="stat-value" data-key="customers" th:text="${stats.customers}">0</div></div></div></a></div>
+            <div class="col-6 col-xl-3"><a class="text-decoration-none" th:href="@{/workspace}">
+                <div class="stat-card tone-teal"><span class="stat-icon"><i class="bi bi-shield-check"></i></span>
+                    <div><div class="stat-label">Active policies</div><div class="stat-value" data-key="activePolicies" th:text="${stats.activePolicies}">0</div></div></div></a></div>
+            <div class="col-6 col-xl-3"><a class="text-decoration-none" th:href="@{/claims}">
+                <div class="stat-card tone-amber"><span class="stat-icon"><i class="bi bi-hourglass-split"></i></span>
+                    <div><div class="stat-label">Pending claims</div><div class="stat-value" data-key="pendingClaims" th:text="${stats.pendingClaims}">0</div></div></div></a></div>
+            <div class="col-6 col-xl-3"><a class="text-decoration-none" th:href="@{/claims(status=APPROVED)}">
+                <div class="stat-card tone-green"><span class="stat-icon"><i class="bi bi-check2-circle"></i></span>
+                    <div><div class="stat-label">Approved claims</div><div class="stat-value" data-key="approvedClaims" th:text="${stats.approvedClaims}">0</div></div></div></a></div>
+            <div class="col-6 col-xl-3"><a class="text-decoration-none" th:href="@{/interactions}">
+                <div class="stat-card tone-violet"><span class="stat-icon"><i class="bi bi-chat-left-text"></i></span>
+                    <div><div class="stat-label">Open interactions</div><div class="stat-value" data-key="openInteractions" th:text="${stats.openInteractions}">0</div></div></div></a></div>
+            <div class="col-6 col-xl-3"><a class="text-decoration-none" th:href="@{/interactions(status=ESCALATED)}">
+                <div class="stat-card tone-rose"><span class="stat-icon"><i class="bi bi-exclamation-triangle"></i></span>
+                    <div><div class="stat-label">Escalated interactions</div><div class="stat-value" data-key="escalatedInteractions" th:text="${stats.escalatedInteractions}">0</div></div></div></a></div>
+            <div class="col-6 col-xl-3"><a class="text-decoration-none" th:href="@{/interactions(pendingFollowUps=true)}">
+                <div class="stat-card tone-amber"><span class="stat-icon"><i class="bi bi-calendar-check"></i></span>
+                    <div><div class="stat-label">Pending follow-ups</div><div class="stat-value" data-key="pendingFollowUps" th:text="${stats.pendingFollowUps}">0</div></div></div></a></div>
+            <div class="col-6 col-xl-3"><a class="text-decoration-none" th:href="@{/workspace}">
+                <div class="stat-card tone-rose"><span class="stat-icon"><i class="bi bi-calendar-x"></i></span>
+                    <div><div class="stat-label">Policies expiring in 30 days</div><div class="stat-value" data-key="expiringPolicies" th:text="${stats.expiringPolicies}">0</div></div></div></a></div>
+        </div>
+
+        <div class="row g-3 mt-1">
+            <div class="col-lg-6"><div class="panel">
+                <h2><i class="bi bi-person-workspace text-primary"></i> My open claims
+                    <span class="count" th:text="${#lists.size(stats.myClaims)}">0</span></h2>
+                <div class="work-item" th:each="c : ${stats.myClaims}">
+                    <div><a class="fw-semibold" th:href="@{/claims/{id}(id=${c.id})}" th:text="${c.claimNumber}">CLM</a>
+                        <div class="sub" th:text="${c.customerName} + ' · ' + ${c.vehicleRegistration}">Name</div></div>
+                    <span class="badge badge-status" th:classappend="'s-' + ${c.status}" th:text="${#strings.replace(c.status,'_',' ')}">STATUS</span>
+                </div>
+                <div class="empty-state" th:if="${#lists.isEmpty(stats.myClaims)}"><i class="bi bi-inbox"></i>Nothing assigned to you right now.</div>
+            </div></div>
+            <div class="col-lg-6"><div class="panel">
+                <h2><i class="bi bi-alarm text-warning"></i> My follow-ups due
+                    <span class="count" th:text="${#lists.size(stats.myFollowUps)}">0</span></h2>
+                <div class="work-item" th:each="i : ${stats.myFollowUps}">
+                    <div><a class="fw-semibold" th:href="@{/interactions/{id}(id=${i.id})}" th:text="${i.referenceNumber}">INT</a>
+                        <div class="sub" th:text="${i.customerName} + ' · ' + ${i.subject}">Name</div></div>
+                    <span class="badge text-bg-light border" th:classappend="${i.followUpDate.isBefore(#temporals.createToday())} ? 'text-danger'"
+                          th:text="${#temporals.format(i.followUpDate,'dd MMM')}">01 Jan</span>
+                </div>
+                <div class="empty-state" th:if="${#lists.isEmpty(stats.myFollowUps)}"><i class="bi bi-emoji-smile"></i>No follow-ups are due. Nicely done.</div>
+            </div></div>
+        </div>
+
+        <div class="row g-3 mt-1">
+            <div class="col-lg-6"><div class="panel"><h2>Claims by status</h2>
+                <div class="chart-box"><canvas id="claimsChart" aria-label="Claims by status chart" role="img"></canvas></div></div></div>
+            <div class="col-lg-6"><div class="panel"><h2>Interactions by status</h2>
+                <div class="chart-box"><canvas id="interactionsChart" aria-label="Interactions by status chart" role="img"></canvas></div></div></div>
+        </div>
+
+        <div class="row g-3 mt-1">
+            <div class="col-lg-6"><div class="panel"><h2>Recent claims</h2>
+                <div class="table-responsive"><table class="table table-sm align-middle mb-0">
+                    <thead><tr><th>Claim</th><th>Customer</th><th class="text-end">Amount</th><th>Status</th></tr></thead>
+                    <tbody>
+                    <tr th:each="c : ${stats.recentClaims}">
+                        <td><a th:href="@{/claims/{id}(id=${c.id})}" th:text="${c.claimNumber}">CLM</a></td>
+                        <td th:text="${c.customerName}">Name</td>
+                        <td class="text-end money" th:text="${#numbers.formatDecimal(c.requestedAmount,1,'COMMA',2,'POINT')}">0</td>
+                        <td><span class="badge badge-status" th:classappend="'s-' + ${c.status}" th:text="${#strings.replace(c.status,'_',' ')}">STATUS</span></td></tr>
+                    <tr th:if="${#lists.isEmpty(stats.recentClaims)}"><td colspan="4" class="text-muted">No claims yet.</td></tr>
+                    </tbody></table></div></div></div>
+            <div class="col-lg-6"><div class="panel"><h2>Recent interactions</h2>
+                <div class="table-responsive"><table class="table table-sm align-middle mb-0">
+                    <thead><tr><th>Reference</th><th>Customer</th><th>Category</th><th>Status</th></tr></thead>
+                    <tbody>
+                    <tr th:each="i : ${stats.recentInteractions}">
+                        <td><a th:href="@{/interactions/{id}(id=${i.id})}" th:text="${i.referenceNumber}">INT</a></td>
+                        <td th:text="${i.customerName}">Name</td>
+                        <td th:text="${#strings.replace(i.category,'_',' ')}">CAT</td>
+                        <td><span class="badge badge-status" th:classappend="'s-' + ${i.status}" th:text="${#strings.replace(i.status,'_',' ')}">STATUS</span></td></tr>
+                    <tr th:if="${#lists.isEmpty(stats.recentInteractions)}"><td colspan="4" class="text-muted">No interactions yet.</td></tr>
+                    </tbody></table></div></div></div>
+        </div>
+    </main>
+
+    <footer th:replace="~{fragments/layout :: footer}"></footer>
+</div>
+
+<th:block th:replace="~{fragments/layout :: scripts}"></th:block>
+<script th:inline="javascript">
+    // One colour per status meaning, matching the badges used across the application.
+    const colours = {
+        SUBMITTED: '#f59e0b', OPEN: '#f59e0b', PENDING: '#f59e0b', WAITING_FOR_CUSTOMER: '#fbbf24',
+        UNDER_REVIEW: '#3b82f6', IN_PROGRESS: '#3b82f6', ADDITIONAL_INFORMATION_REQUIRED: '#60a5fa',
+        APPROVED: '#22c55e', RESOLVED: '#22c55e', SETTLED: '#15803d',
+        REJECTED: '#ef4444', ESCALATED: '#ef4444',
+        CANCELLED: '#9ca3af', CLOSED: '#9ca3af'
+    };
+    function draw(id, data, type) {
+        const el = document.getElementById(id);
+        if (el._chart) { el._chart.destroy(); }
+        const keys = Object.keys(data);
+        const doughnut = type === 'doughnut';
+        el._chart = new Chart(el, { type: type,
+            data: { labels: keys.map(k => k.replaceAll('_', ' ').toLowerCase().replace(/^./, c => c.toUpperCase())),
+                    datasets: [{ data: Object.values(data), backgroundColor: keys.map(k => colours[k] || '#6366f1'),
+                                 borderRadius: doughnut ? 0 : 6, borderWidth: doughnut ? 2 : 0, borderColor: '#fff' }] },
+            options: { maintainAspectRatio: false, cutout: doughnut ? '62%' : undefined,
+                       plugins: { legend: { display: doughnut, position: 'right', labels: { usePointStyle: true, boxWidth: 8 } } },
+                       scales: doughnut ? {} : { y: { beginAtZero: true, ticks: { precision: 0 }, grid: { color: '#eef1f6' } },
+                                                 x: { grid: { display: false } } } } });
+    }
+    draw('claimsChart', /*[[${stats.claimsByStatus}]]*/ {}, 'doughnut');
+    draw('interactionsChart', /*[[${stats.interactionsByStatus}]]*/ {}, 'bar');
+    document.getElementById('refreshStats').addEventListener('click', async () => {
+        const res = await csrfFetch('/api/dashboard/stats');
+        if (!res.ok) { return; }
+        const s = await res.json();
+        draw('claimsChart', s.claimsByStatus, 'doughnut');
+        draw('interactionsChart', s.interactionsByStatus, 'bar');
+        document.querySelectorAll('#statCards .stat-value').forEach(n => {
+            if (s[n.dataset.key] !== undefined) { n.textContent = s[n.dataset.key]; }
+        });
+    });
+</script>
+</body>
+</html>

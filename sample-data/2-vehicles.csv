@@ -1,0 +1,13 @@
+customer_number,registration_number,make,model,manufacture_year,colour
+CUST-9001,TS21 AAA,Ford,Focus,2021,Blue
+CUST-9001,TS19 AAB,Vauxhall,Corsa,2019,Red
+CUST-9002,TS22 BBA,Toyota,Yaris,2022,White
+CUST-9003,TS20 CCA,Volkswagen,Golf,2020,Black
+CUST-9004,TS18 DDA,Honda,Civic,2018,Silver
+CUST-9005,TS23 EEA,Nissan,Qashqai,2023,Grey
+CUST-9005,TS17 EEB,Mini,Cooper,2017,Green
+CUST-9006,TS21 FFA,Kia,Sportage,2021,Blue
+CUST-9007,TS19 GGA,Hyundai,i20,2019,White
+CUST-9008,TS22 HHA,BMW,320d,2022,Black
+CUST-9009,TS16 JJA,Audi,A3,2016,Silver
+CUST-9010,TS24 KKA,Tesla,Model 3,2024,Red

@@ -1,0 +1,45 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
+<head th:replace="~{fragments/layout :: head('Reports')}"></head>
+<body>
+<aside th:replace="~{fragments/layout :: sidebar(${activePage})}"></aside>
+
+<div class="app-main">
+    <header th:replace="~{fragments/layout :: topbar}"></header>
+
+    <main class="app-content" id="main">
+        <div th:replace="~{fragments/layout :: alerts}"></div>
+        <div class="d-flex justify-content-between align-items-center flex-wrap gap-2">
+            <h1 class="page-title">Reports</h1>
+            <a class="btn btn-outline-primary" th:href="@{/reports/claims.csv(from=${report.from},to=${report.to})}">
+                <i class="bi bi-download"></i> Download claims (CSV)</a></div>
+        <div class="panel">
+            <form method="get" th:action="@{/reports}" class="row g-2 align-items-end">
+                <div class="col-md-3"><label class="form-label" for="from">From</label><input type="date" class="form-control" id="from" name="from" th:value="${report.from}"></div>
+                <div class="col-md-3"><label class="form-label" for="to">To</label><input type="date" class="form-control" id="to" name="to" th:value="${report.to}"></div>
+                <div class="col-md-2"><button class="btn btn-primary w-100" type="submit">Apply</button></div></form></div>
+        <div class="panel mt-3"><h2>Claims by status <small class="text-muted" th:text="'(' + ${report.totalClaims} + ' claims)'"></small></h2>
+            <div class="table-responsive"><table class="table table-sm align-middle mb-0">
+                <thead><tr><th>Status</th><th class="text-end">Claims</th><th class="text-end">Requested</th><th class="text-end">Approved</th></tr></thead>
+                <tbody><tr th:each="r : ${report.claims}">
+                    <td><span class="badge badge-status" th:classappend="'s-' + ${r.status}" th:text="${#strings.replace(r.status,'_',' ')}">STATUS</span></td>
+                    <td class="text-end" th:text="${r.count}">0</td>
+                    <td class="text-end" th:text="${#numbers.formatDecimal(r.requested,1,'COMMA',2,'POINT')}">0</td>
+                    <td class="text-end" th:text="${#numbers.formatDecimal(r.approved,1,'COMMA',2,'POINT')}">0</td></tr></tbody></table></div></div>
+        <div class="panel mt-3"><h2>Interactions by category <small class="text-muted" th:text="'(' + ${report.totalInteractions} + ' interactions)'"></small></h2>
+            <div class="table-responsive"><table class="table table-sm align-middle mb-0">
+                <thead><tr><th>Category</th>
+                    <th class="text-end" th:each="s : ${T(com.insurance.application.enums.InteractionStatus).values()}" th:text="${#strings.replace(s,'_',' ')}">S</th>
+                    <th class="text-end">Total</th></tr></thead>
+                <tbody><tr th:each="r : ${report.interactions}">
+                    <td th:text="${#strings.replace(r.category,'_',' ')}">C</td>
+                    <td class="text-end" th:each="s : ${T(com.insurance.application.enums.InteractionStatus).values()}" th:text="${r.counts.get(s) ?: 0}">0</td>
+                    <td class="text-end fw-semibold" th:text="${r.total}">0</td></tr></tbody></table></div></div>
+    </main>
+
+    <footer th:replace="~{fragments/layout :: footer}"></footer>
+</div>
+
+<th:block th:replace="~{fragments/layout :: scripts}"></th:block>
+</body>
+</html>

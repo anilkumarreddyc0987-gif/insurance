@@ -1,0 +1,63 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
+<head th:replace="~{fragments/layout :: head('Eligibility')}"></head>
+<body>
+<aside th:replace="~{fragments/layout :: sidebar(${activePage})}"></aside>
+
+<div class="app-main">
+    <header th:replace="~{fragments/layout :: topbar}"></header>
+
+    <main class="app-content" id="main">
+        <div th:replace="~{fragments/layout :: alerts}"></div>
+        <h1 class="page-title">Eligibility check</h1>
+        <div class="alert alert-secondary" role="note">
+            These are <strong>demonstration business rules</strong> (configurable in application.properties).
+            They do not represent any real insurance company's underwriting policy.</div>
+        <div th:if="${customer == null}" th:replace="~{fragments/layout :: picker('/eligibility', 'Choose a customer to check')}"></div>
+        <div th:if="${customer != null}">
+            <div class="panel">
+                <h2 th:text="${customer.fullName} + ' (' + ${customer.customerNumber} + ')'">Customer</h2>
+                <div class="alert alert-warning" th:if="${#lists.isEmpty(customer.policies)}">
+                This customer has no policies yet, so there is nothing to check. Ask an administrator to add a policy
+                (Master Data page, or the customer profile).</div>
+                <form method="post" th:action="@{/eligibility/check}" th:object="${eligibilityForm}" class="row g-3" novalidate>
+                    <input type="hidden" th:field="*{customerId}">
+                    <div class="col-md-4"><label class="form-label" for="policyId">Policy</label>
+                        <select class="form-select" th:field="*{policyId}" th:errorclass="is-invalid">
+                            <option value="">Select a policy</option>
+                            <option th:each="p : ${customer.policies}" th:if="${p.category.name() == 'VEHICLE'}" th:value="${p.id}" th:text="${p.policyNumber} + ' (' + ${p.status} + ')'">POL</option>
+                        </select><div class="invalid-feedback" th:errors="*{policyId}"></div></div>
+                    <div class="col-md-4"><label class="form-label" for="vehicleId">Vehicle</label>
+                        <select class="form-select" th:field="*{vehicleId}" th:errorclass="is-invalid">
+                            <option value="">Select a vehicle</option>
+                            <option th:each="v : ${customer.vehicles}" th:value="${v.id}" th:text="${v.registrationNumber} + ' - ' + ${v.description}">AB</option>
+                        </select><div class="invalid-feedback" th:errors="*{vehicleId}"></div></div>
+                    <div class="col-md-4"><label class="form-label" for="serviceType">Service</label>
+                        <select class="form-select" th:field="*{serviceType}" th:errorclass="is-invalid">
+                            <option value="">Select a service</option>
+                            <option th:each="s : ${services}" th:value="${s}" th:text="${#strings.replace(s, '_', ' ')}">S</option>
+                        </select><div class="invalid-feedback" th:errors="*{serviceType}"></div></div>
+                    <div class="col-12"><button class="btn btn-primary" type="submit"><i class="bi bi-patch-check"></i> Check eligibility</button></div>
+                </form>
+            </div>
+            <div class="panel mt-3" th:if="${outcome != null}">
+                <div class="eligibility-banner badge-status" th:classappend="'s-' + ${outcome.result}">
+                    <span th:text="${#strings.replace(outcome.result, '_', ' ')}">ELIGIBLE</span>
+                    <div class="fs-6 fw-normal" th:text="${outcome.summary}">Summary</div></div>
+                <p class="mt-3 mb-2 text-muted">Policy <strong th:text="${outcome.policyNumber}">POL</strong>,
+                    vehicle <strong th:text="${outcome.vehicle}">AB</strong>,
+                    service <strong th:text="${#strings.replace(outcome.serviceType, '_', ' ')}">S</strong></p>
+                <table class="table table-sm align-middle mb-0"><thead><tr><th>Rule</th><th>Result</th><th>Explanation</th></tr></thead>
+                    <tbody><tr th:each="c : ${outcome.checks}"><td th:text="${c.rule}">Rule</td>
+                        <td><span class="badge badge-status" th:classappend="'s-' + ${c.result}" th:text="${#strings.replace(c.result,'_',' ')}">STATUS</span></td>
+                        <td th:text="${c.explanation}">Why</td></tr></tbody></table>
+            </div>
+        </div>
+    </main>
+
+    <footer th:replace="~{fragments/layout :: footer}"></footer>
+</div>
+
+<th:block th:replace="~{fragments/layout :: scripts}"></th:block>
+</body>
+</html>
